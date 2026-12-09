@@ -376,8 +376,28 @@ interface CampusDatabase {
   settings: SettingsRecord;
 }
 
-const DATA_DIR = path.resolve(process.cwd(), 'data');
-const UPLOADS_DIR = path.resolve(process.cwd(), 'uploads');
+const IS_VERCEL = Boolean(process.env.VERCEL || process.env.VERCEL_ENV);
+const BASE_DIR = import.meta.dirname || process.cwd();
+
+function resolveBundledDbFile(): string {
+  const candidates = [
+    path.resolve(process.cwd(), 'data', 'campus-db.json'),
+    path.resolve(BASE_DIR, 'data', 'campus-db.json'),
+    path.resolve(BASE_DIR, '..', 'data', 'campus-db.json'),
+  ];
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) return candidate;
+  }
+  return candidates[0];
+}
+
+const BUNDLED_DB_FILE = resolveBundledDbFile();
+const DATA_DIR = IS_VERCEL
+  ? path.join('/tmp', 'campus-ayti-data')
+  : path.resolve(process.cwd(), 'data');
+const UPLOADS_DIR = IS_VERCEL
+  ? path.join('/tmp', 'campus-ayti-uploads')
+  : path.resolve(process.cwd(), 'uploads');
 const DB_FILE = path.join(DATA_DIR, 'campus-db.json');
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -1335,9 +1355,13 @@ function createInitialDatabase(): CampusDatabase {
 
 function loadDatabase(): CampusDatabase {
   if (!fs.existsSync(DB_FILE)) {
-    const initial = createInitialDatabase();
-    fs.writeFileSync(DB_FILE, JSON.stringify(initial, null, 2), 'utf8');
-    return initial;
+    if (IS_VERCEL && fs.existsSync(BUNDLED_DB_FILE)) {
+      fs.copyFileSync(BUNDLED_DB_FILE, DB_FILE);
+    } else {
+      const initial = createInitialDatabase();
+      fs.writeFileSync(DB_FILE, JSON.stringify(initial, null, 2), 'utf8');
+      return initial;
+    }
   }
   const raw = fs.readFileSync(DB_FILE, 'utf8');
   const parsed = JSON.parse(raw) as CampusDatabase;
@@ -1743,10 +1767,19 @@ function checkRateLimit(key: string, maxRequests: number, windowMs: number): boo
   return true;
 }
 
-async function startServer() {
+export async function createApp(options: { serveStatic?: boolean } = {}) {
   const app = express();
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '20mb' }));
+  const jsonParser = express.json({ limit: '20mb' });
+  app.use((req, res, next) => {
+    const reqWithBody = req as express.Request & { _body?: boolean; body?: unknown };
+    if (reqWithBody._body || (reqWithBody.body !== undefined && req.readableEnded)) {
+      reqWithBody._body = true;
+      next();
+      return;
+    }
+    jsonParser(req, res, next);
+  });
 
   app.use((_req, res, next) => {
     res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -4703,80 +4736,94 @@ async function startServer() {
     res.status(404).json({ error: 'API endpoint topilmadi.' });
   });
 
-  // Vite / Static serving
-  if (process.env.NODE_ENV !== 'production') {
-    app.use((req, res, next) => {
-      let decodedPath = req.path;
-      try {
-        decodedPath = decodeURIComponent(req.path);
-      } catch {
-        res.status(400).end();
-        return;
-      }
-      const lower = decodedPath.toLowerCase();
-      const rawUrlLower = String(req.originalUrl || '').toLowerCase();
-      const isBlockedDotPath =
-        /\/\.[^/]+/.test(lower) &&
-        !lower.startsWith('/node_modules/.vite/') &&
-        !(
-          lower.startsWith('/@fs/') &&
-          /\/node_modules\/\.vite\//.test(lower) &&
-          !/(\/\.env|\/\.git)/.test(lower)
-        );
-      if (
-        rawUrlLower.includes('..') ||
-        lower === '/data' ||
-        lower.startsWith('/data/') ||
-        lower === '/server.ts' ||
-        lower === '/vite.config.ts' ||
-        lower === '/tsconfig.json' ||
-        lower === '/package.json' ||
-        lower === '/package-lock.json' ||
-        lower === '/bun.lock' ||
-        lower === '/metadata.json' ||
-        isBlockedDotPath ||
-        (lower.startsWith('/@fs/') && /(\/data\/|\/server\.ts|\/\.env|\/\.git)/.test(lower))
-      ) {
+  // Vite / Static serving (skipped in Vercel serverless mode; handled by Vercel CDN + rewrites)
+  if (options.serveStatic !== false && !IS_VERCEL) {
+    if (process.env.NODE_ENV !== 'production') {
+      app.use((req, res, next) => {
+        let decodedPath = req.path;
+        try {
+          decodedPath = decodeURIComponent(req.path);
+        } catch {
+          res.status(400).end();
+          return;
+        }
+        const lower = decodedPath.toLowerCase();
+        const rawUrlLower = String(req.originalUrl || '').toLowerCase();
+        const isBlockedDotPath =
+          /\/\.[^/]+/.test(lower) &&
+          !lower.startsWith('/node_modules/.vite/') &&
+          !(
+            lower.startsWith('/@fs/') &&
+            /\/node_modules\/\.vite\//.test(lower) &&
+            !/(\/\.env|\/\.git)/.test(lower)
+          );
+        if (
+          rawUrlLower.includes('..') ||
+          lower === '/data' ||
+          lower.startsWith('/data/') ||
+          lower === '/server.ts' ||
+          lower === '/vite.config.ts' ||
+          lower === '/tsconfig.json' ||
+          lower === '/package.json' ||
+          lower === '/package-lock.json' ||
+          lower === '/bun.lock' ||
+          lower === '/metadata.json' ||
+          isBlockedDotPath ||
+          (lower.startsWith('/@fs/') && /(\/data\/|\/server\.ts|\/\.env|\/\.git)/.test(lower))
+        ) {
+          res.status(404).end();
+          return;
+        }
+        next();
+      });
+      app.get(['/sw.js', '/dev-sw.js', '/manifest.webmanifest'], (_req, res) => {
         res.status(404).end();
-        return;
-      }
-      next();
-    });
-    app.get(['/sw.js', '/dev-sw.js', '/manifest.webmanifest'], (_req, res) => {
-      res.status(404).end();
-    });
-    const { createServer: createViteServer } = await import('vite');
-    const vite = await createViteServer({
-      server: { middlewareMode: true, hmr: false, ws: false },
-      appType: 'spa',
-    });
-    app.use(vite.middlewares);
-  } else {
-    const distDir = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distDir));
-    app.get('*', (req, res) => {
-      const reqPath = req.path.toLowerCase();
-      if (
-        reqPath.startsWith('/assets/') ||
-        reqPath.startsWith('/uploads/') ||
-        /\.(js|mjs|css|map|png|jpg|jpeg|webp|svg|ico|webmanifest|json|woff|woff2|pdf|txt)$/.test(
-          reqPath,
-        )
-      ) {
-        res.status(404).end();
-        return;
-      }
-      res.sendFile(path.join(distDir, 'index.html'));
-    });
+      });
+      const { createServer: createViteServer } = await import('vite');
+      const vite = await createViteServer({
+        server: { middlewareMode: true, hmr: false, ws: false },
+        appType: 'spa',
+      });
+      app.use(vite.middlewares);
+    } else {
+      const distDir = path.resolve(process.cwd(), 'dist');
+      app.use(express.static(distDir));
+      app.get('*', (req, res) => {
+        const reqPath = req.path.toLowerCase();
+        if (
+          reqPath.startsWith('/assets/') ||
+          reqPath.startsWith('/uploads/') ||
+          /\.(js|mjs|css|map|png|jpg|jpeg|webp|svg|ico|webmanifest|json|woff|woff2|pdf|txt)$/.test(
+            reqPath,
+          )
+        ) {
+          res.status(404).end();
+          return;
+        }
+        res.sendFile(path.join(distDir, 'index.html'));
+      });
+    }
   }
 
+  return app;
+}
+
+export async function startServer() {
+  const app = await createApp({ serveStatic: true });
   const PORT = Number(process.env.PORT || 3000);
   app.listen(PORT, '0.0.0.0', () => {
     console.log(`CAMPUS server running on http://0.0.0.0:${PORT}`);
   });
 }
 
-startServer().catch((err) => {
-  console.error('Server startup failed:', err);
-  process.exit(1);
-});
+const entryPath = process.argv[1] ? path.resolve(process.argv[1]) : '';
+const isDirectEntry =
+  entryPath === path.resolve(BASE_DIR, 'server.ts') ||
+  entryPath === path.resolve(BASE_DIR, 'server.js');
+
+if (!IS_VERCEL && (isDirectEntry || process.env.CAMPUS_AUTOSTART === 'true')) {
+  startServer().catch((err) => {
+    console.error('Server startup failed:', err);
+    process.exit(1);
+  });
+}

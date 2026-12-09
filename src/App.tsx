@@ -182,6 +182,9 @@ export default function App() {
     }
   };
 
+  const userRef = useRef<AuthUser | null>(null);
+  userRef.current = user;
+
   useEffect(() => {
     loadBootstrap();
     const pathname = typeof window !== 'undefined' ? window.location.pathname : '/';
@@ -216,23 +219,50 @@ export default function App() {
         }
       });
 
+    const handlePopState = () => {
+      if (typeof window === 'undefined') return;
+      const nextPath = window.location.pathname;
+      if (nextPath === '/aloqa') {
+        setViewMode('contact');
+      } else if (
+        nextPath === '/admin/dashboard' ||
+        nextPath === '/teacher/dashboard' ||
+        nextPath === '/student/dashboard'
+      ) {
+        if (userRef.current) {
+          setViewMode('dashboard');
+        } else {
+          setViewMode('public');
+          setAuthModalOpen(true);
+        }
+      } else {
+        setViewMode('public');
+      }
+    };
+
+    window.addEventListener('popstate', handlePopState);
     return () => {
+      window.removeEventListener('popstate', handlePopState);
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     };
   }, []);
 
+  const syncRoutePath = (targetPath: string) => {
+    if (typeof window !== 'undefined' && window.location.pathname !== targetPath) {
+      window.history.pushState({}, '', targetPath);
+    }
+  };
+
   const enterDashboard = (role?: AuthUser['role']) => {
     setViewMode('dashboard');
-    if (typeof window !== 'undefined' && role) {
-      window.history.replaceState({}, '', `/${role}/dashboard`);
+    if (role) {
+      syncRoutePath(`/${role}/dashboard`);
     }
   };
 
   const exitDashboardTo = (nextView: 'public' | 'contact') => {
     setViewMode(nextView);
-    if (typeof window !== 'undefined') {
-      window.history.replaceState({}, '', nextView === 'contact' ? '/aloqa' : '/');
-    }
+    syncRoutePath(nextView === 'contact' ? '/aloqa' : '/');
   };
 
   const handleLogout = async () => {
@@ -262,9 +292,7 @@ export default function App() {
   const openContactPage = () => {
     setViewMode('contact');
     setMobileMenuOpen(false);
-    if (typeof window !== 'undefined') {
-      window.history.replaceState({}, '', '/aloqa');
-    }
+    syncRoutePath('/aloqa');
     setTimeout(() => {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }, 30);
