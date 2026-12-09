@@ -1,0 +1,6 @@
+{
+  "name": "CAMPUS AYTI ACADEMY",
+  "description": "CAMPUS AYTI ACADEMY — IT Center Oltinko‘l, Oltinko‘l tumani, Andijon viloyati, O‘zbekiston. Sun'iy intellekt, dasturlash, web sayt yaratish, web dizayn va zamonaviy IT texnologiyalari akademiyasi.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

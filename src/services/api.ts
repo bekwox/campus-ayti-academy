@@ -1,0 +1,76 @@
+let memoryToken: string | null = null;
+
+export class ApiError extends Error {
+  status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
+export function getSessionToken(): string | null {
+  return memoryToken;
+}
+
+export function setSessionToken(token: string | null): void {
+  memoryToken = token;
+}
+
+export async function apiRequest<T>(url: string, options: RequestInit = {}): Promise<T> {
+  const token = getSessionToken();
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
+  const headers: Record<string, string> = {
+    'X-Requested-With': 'XMLHttpRequest',
+    ...(!isFormData ? { 'Content-Type': 'application/json' } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(options.headers as Record<string, string> | undefined),
+  };
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 15000);
+
+  try {
+    const res = await fetch(url, {
+      ...options,
+      headers,
+      credentials: 'include',
+      signal: options.signal ?? controller.signal,
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      if (res.status === 401 && token && url !== '/api/auth/login') {
+        memoryToken = null;
+      }
+      throw new ApiError(data.error || `Server xatoligi (${res.status})`, res.status);
+    }
+    return data as T;
+  } catch (err) {
+    if (err instanceof ApiError) {
+      throw err;
+    }
+    if (err instanceof DOMException && err.name === 'AbortError') {
+      throw new ApiError(
+        "Server javobi kechikdi. Internet aloqasini tekshirib, qayta urinib ko‘ring.",
+        408,
+      );
+    }
+    throw new ApiError(
+      "Server yoki ma'lumotlar bazasi bilan bog'lanib bo'lmadi. Birozdan so'ng qayta urinib ko‘ring.",
+      0,
+    );
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
+export function fileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(new Error("Faylni o'qishda xatolik yuz berdi."));
+    reader.readAsDataURL(file);
+  });
+}

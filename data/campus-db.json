@@ -1,0 +1,472 @@
+{
+  "users": [
+    {
+      "id": "usr-admin",
+      "email": "admin@campus.uz",
+      "passwordHash": "db87f8ba337579e1477dcbe0abe9fb2d:0ee41d49ba97616778798a905aa7e0b9fe4ef1c583cec296179121268ad8155eb6bdb660d81b2a868e7007c1b0110b9772a0df685d7162380a0be5c027e33d03",
+      "role": "admin",
+      "fullName": "CAMPUS Administrator",
+      "phone": "+998 71 200 00 01",
+      "createdAt": "2026-12-07T13:43:54.930Z"
+    },
+    {
+      "id": "usr-tch-ai",
+      "email": "sardor.karimov@campus.uz",
+      "passwordHash": "bdec7effd49ebdfba0dcf456a3c3ae44:0c7c8582ffcc4b84e76dbd86c4e8b59c41c2a25121e0221329b0911901492eb4350a59ca5abd3d149078e400ffde586d451a1d0412bd713bc0bcd91ccb4117c7",
+      "role": "teacher",
+      "fullName": "Sardorbek Karimov",
+      "phone": "+998 90 120 45 10",
+      "teacherId": "tch-ai",
+      "createdAt": "2026-12-07T13:43:54.930Z"
+    },
+    {
+      "id": "usr-tch-web",
+      "email": "dilnoza.rahimova@campus.uz",
+      "passwordHash": "fde673de9d7d4044a100398da0092d97:c45dacc4eeed9c82b932d840462aec12a6d2bc85e1ac82a80b182b625ea6530dcca6937f3607a7cb25552d33a715e40b2b03d94277348273351e6d998d32a35f",
+      "role": "teacher",
+      "fullName": "Dilnoza Rahimova",
+      "phone": "+998 90 340 88 21",
+      "teacherId": "tch-web",
+      "createdAt": "2026-12-07T13:43:54.930Z"
+    },
+    {
+      "id": "usr-stu-1",
+      "email": "azizbek@campus.uz",
+      "passwordHash": "b6fcf58e1963fd3d5569fb5ea78e7167:d80d3fb0d7e0ca5bd24e39a98dd35d5dae22cb07b005570f25cd599c969e81296a3b85cfb7c9858dbba81bd0cc8b408ff628a50e2fe706e995229c543b853701",
+      "role": "student",
+      "fullName": "Azizbek Qodirov",
+      "phone": "+998 90 777 12 34",
+      "studentId": "stu-1",
+      "createdAt": "2026-12-07T13:43:54.930Z"
+    }
+  ],
+  "courses": [
+    {
+      "id": "crs-prog",
+      "slug": "dasturlash",
+      "title": "Dasturlash",
+      "category": "Dasturlash",
+      "level": "Boshlang'ich",
+      "duration": "7 oy",
+      "priceLabel": "1 600 000 so'm / oy",
+      "description": "Algoritmlar, web sayt yaratish, Python va JavaScript/TypeScript tillarida zamonaviy veb hamda backend tizimlarni noldan professional darajagacha o'rganish.",
+      "curriculum": [
+        "HTML5, CSS3, Tailwind CSS va moslashuvchan web sayt yaratish",
+        "JavaScript, TypeScript va React bilan interaktiv frontend",
+        "Python, Node.js, REST API va maʼlumotlar bazalari (SQL/NoSQL)",
+        "Git, algoritmlar, loyihani serverga joylash (Deploy)"
+      ],
+      "outcomes": [
+        "Mustaqil ravishda Full-Stack veb-sayt va ilovalar yaratish",
+        "Texnik suhbat va real jamoaviy loyihalarga tayyor portfolio",
+        "Dasturlash mantig‘i va toza kod arxitekturasi ko‘nikmalari"
+      ],
+      "teacherId": "tch-web",
+      "imageUrl": "/src/assets/images/hero_campus_academy_1796650444502.jpg",
+      "isActive": true,
+      "createdAt": "2026-12-07T14:06:24.471Z"
+    },
+    {
+      "id": "crs-robo",
+      "slug": "robototexnika",
+      "title": "Robototexnika",
+      "category": "Muhandislik",
+      "level": "Boshlang'ich",
+      "duration": "6 oy",
+      "priceLabel": "1 700 000 so'm / oy",
+      "description": "Elektronika asoslari, mikrokontrollerlar (Arduino, ESP32), sensorlar va aqlli avtomatlashtirilgan robototexnika qurilmalarini loyihalash hamda dasturlash.",
+      "curriculum": [
+        "Elektr zanjirlari, sxemotexnika va payvandlash asoslari",
+        "Arduino va ESP32 mikrokontrollerlarini C++ tilida dasturlash",
+        "Ultrasonik, harorat, harakat datchiklari va motor drayverlari",
+        "Aqlli uy (IoT) va avtonom harakatlanuvchi robot loyihalari"
+      ],
+      "outcomes": [
+        "Noldan ishlaydigan robot va IoT qurilmalarni yig‘ish",
+        "Mikrokontrollerlar uchun C++ kod yozish va sozlash",
+        "Respublika va xalqaro robototexnika musobaqalariga tayyorgarlik"
+      ],
+      "teacherId": "tch-sec",
+      "imageUrl": "/src/assets/images/course_cybersecurity_1796650444749.jpg",
+      "isActive": true,
+      "createdAt": "2026-12-07T14:06:24.471Z"
+    },
+    {
+      "id": "crs-ai",
+      "slug": "suniy-intellekt",
+      "title": "Sun’iy intellekt",
+      "category": "Sun'iy intellekt",
+      "level": "Professional",
+      "duration": "8 oy",
+      "priceLabel": "2 200 000 so'm / oy",
+      "description": "Python ma'lumotlar tahlili, Machine Learning, chuqur neyron tarmoqlar va zamonaviy katta til modellari (LLM) asosida intellektual tizimlar yaratish.",
+      "curriculum": [
+        "Python, NumPy, Pandas va maʼlumotlarni vizuallashtirish",
+        "Klassik Machine Learning va bashoratlash modellari",
+        "PyTorch bilan neyron tarmoqlar va Computer Vision",
+        "LLM, RAG tizimlari va AI chatbot/agentlar ishlab chiqish"
+      ],
+      "outcomes": [
+        "Real maʼlumotlar asosida ML va neyron tarmoqlarni oʻqitish",
+        "Zamonaviy AI API va agentlarni biznes tizimlariga integratsiya qilish",
+        "Portfolio uchun 4 ta amaliy sunʼiy intellekt loyihasi"
+      ],
+      "teacherId": "tch-ai",
+      "imageUrl": "/src/assets/images/course_ai_engineering_1796650444366.jpg",
+      "isActive": true,
+      "createdAt": "2026-12-07T14:06:24.471Z"
+    },
+    {
+      "id": "crs-graphic",
+      "slug": "grafik-dizayn",
+      "title": "Grafik dizayn",
+      "category": "Dizayn",
+      "level": "Boshlang'ich",
+      "duration": "5 oy",
+      "priceLabel": "1 500 000 so'm / oy",
+      "description": "Adobe Photoshop, Illustrator, CorelDRAW va Figma dasturlarida brending, logotip, SMM dizayn, poligrafiya hamda zamonaviy web dizayn yaratish.",
+      "curriculum": [
+        "Kompozitsiya, rang nazariyasi, tipografika va vizual iyerarxiya",
+        "Adobe Photoshop: retush, kollaj va SMM posterlar yaratish",
+        "Adobe Illustrator: vektor grafika, logotip va brendbuk",
+        "Figma va web dizayn: interfeys maketlari hamda prototiplar"
+      ],
+      "outcomes": [
+        "Kompaniyalar uchun to‘liq brending va vizual uslub yaratish",
+        "Reklama bannerlari, qadoq va ijtimoiy tarmoq dizaynlari tayyorlash",
+        "Behance va frilans birjalarida tayyor professional portfolio"
+      ],
+      "teacherId": "tch-web",
+      "imageUrl": "/src/assets/images/course_web_design_1796650444110.jpg",
+      "isActive": true,
+      "createdAt": "2026-12-07T14:06:24.471Z"
+    },
+    {
+      "id": "crs-english",
+      "slug": "intensive-ingliz-tili",
+      "title": "Intensive ingliz tili",
+      "category": "Tillar",
+      "level": "Boshlang'ich",
+      "duration": "6 oy",
+      "priceLabel": "1 200 000 so'm / oy",
+      "description": "IT sohasida erkin muloqot, texnik hujjatlarni o‘qish, suhbatlardan o‘tish va tezlashtirilgan Speaking, Grammar hamda Listening ko‘nikmalarini rivojlantirish.",
+      "curriculum": [
+        "Tezkor grammatika va kundalik muloqot (General English)",
+        "IT va dasturlash terminologiyasi, texnik hujjatlar bilan ishlash",
+        "Har kungi Speaking Club va talaffuz amaliyoti",
+        "Xalqaro ish suhbatlari va IELTS strategiyalari"
+      ],
+      "outcomes": [
+        "Ingliz tilida erkin so‘zlashish va texnik hujjatlarni tushunish",
+        "Xalqaro IT kompaniyalarda suhbatdan muvaffaqiyatli o‘tish",
+        "Yuqori darajadagi tinglab tushunish va yozma muloqot mahorati"
+      ],
+      "teacherId": "tch-web",
+      "imageUrl": "/src/assets/images/news_tech_summit_1796650444856.jpg",
+      "isActive": true,
+      "createdAt": "2026-12-07T14:06:24.471Z"
+    }
+  ],
+  "teachers": [
+    {
+      "id": "tch-ai",
+      "fullName": "Sardorbek Karimov",
+      "email": "sardor.karimov@campus.uz",
+      "phone": "+998 90 120 45 10",
+      "specialization": "Sun'iy intellekt va Machine Learning",
+      "bio": "7 yillik tajribaga ega ML muhandis. Python, PyTorch, LLM arxitekturasi va kompyuter ko'rish tizimlari bo'yicha mentor.",
+      "experienceYears": 7,
+      "avatarUrl": "",
+      "createdAt": "2026-12-07T13:43:54.930Z"
+    },
+    {
+      "id": "tch-web",
+      "fullName": "Dilnoza Rahimova",
+      "email": "dilnoza.rahimova@campus.uz",
+      "phone": "+998 90 340 88 21",
+      "specialization": "Full-Stack Web va UI/UX Dizayn",
+      "bio": "Senior Product Engineer va Dizayn Tizimlar meʼmori. TypeScript, React, Node.js hamda Figma dizayn tizimlari boʻyicha amaliy ustoz.",
+      "experienceYears": 6,
+      "avatarUrl": "",
+      "createdAt": "2026-12-07T13:43:54.930Z"
+    },
+    {
+      "id": "tch-sec",
+      "fullName": "Jasurbek Tursunov",
+      "email": "jasur.tursunov@campus.uz",
+      "phone": "+998 91 550 19 04",
+      "specialization": "Kiberxavfsizlik va Android Engineering",
+      "bio": "Sertifikatlangan axborot xavfsizligi mutaxassisi va Kotlin/Android arxitektori. Tarmoq himoyasi va mobil ilovalar xavfsizligi boʻyicha mentor.",
+      "experienceYears": 8,
+      "avatarUrl": "",
+      "createdAt": "2026-12-07T13:43:54.930Z"
+    }
+  ],
+  "groups": [
+    {
+      "id": "grp-ai-101",
+      "name": "AI-2026-A",
+      "courseId": "crs-ai",
+      "teacherId": "tch-ai",
+      "scheduleSummary": "Du / Chor / Ju · 18:30–20:30",
+      "room": "A-301 Laboratoriya",
+      "startDate": "2026-12-07",
+      "capacity": 18,
+      "createdAt": "2026-12-07T13:43:54.930Z"
+    },
+    {
+      "id": "grp-web-102",
+      "name": "WEB-2026-B",
+      "courseId": "crs-prog",
+      "teacherId": "tch-web",
+      "scheduleSummary": "Se / Pay / Sha · 15:00–17:00",
+      "room": "B-204 Studiya",
+      "startDate": "2026-12-07",
+      "capacity": 20,
+      "createdAt": "2026-12-07T13:43:54.930Z"
+    }
+  ],
+  "students": [
+    {
+      "id": "stu-1",
+      "studentCode": "CMP-2026-001",
+      "fullName": "Azizbek Qodirov",
+      "email": "azizbek@campus.uz",
+      "phone": "+998 90 777 12 34",
+      "birthDate": "2004-05-14",
+      "courseId": "crs-ai",
+      "groupId": "grp-ai-101",
+      "avatarUrl": "",
+      "progressPercent": 78,
+      "status": "Faol",
+      "createdAt": "2026-12-07T13:43:54.930Z"
+    },
+    {
+      "id": "stu-2",
+      "studentCode": "CMP-2026-002",
+      "fullName": "Madina Alimova",
+      "email": "madina@campus.uz",
+      "phone": "+998 93 411 22 09",
+      "birthDate": "2005-09-21",
+      "courseId": "crs-prog",
+      "groupId": "grp-web-102",
+      "avatarUrl": "",
+      "progressPercent": 85,
+      "status": "Faol",
+      "createdAt": "2026-12-07T13:43:54.930Z"
+    }
+  ],
+  "schedules": [
+    {
+      "id": "sch-1",
+      "groupId": "grp-ai-101",
+      "dayOfWeek": "Dushanba",
+      "startTime": "18:30",
+      "endTime": "20:30",
+      "room": "A-301 Laboratoriya",
+      "topic": "Neyron tarmoqlar va Gradient Descent amaliyoti"
+    },
+    {
+      "id": "sch-2",
+      "groupId": "grp-ai-101",
+      "dayOfWeek": "Chorshanba",
+      "startTime": "18:30",
+      "endTime": "20:30",
+      "room": "A-301 Laboratoriya",
+      "topic": "PyTorch Tensorlar va Autograd mexanizmi"
+    },
+    {
+      "id": "sch-3",
+      "groupId": "grp-ai-101",
+      "dayOfWeek": "Juma",
+      "startTime": "18:30",
+      "endTime": "20:30",
+      "room": "A-301 Laboratoriya",
+      "topic": "RAG arxitekturasi va vektorli qidiruv loyihasi"
+    },
+    {
+      "id": "sch-4",
+      "groupId": "grp-web-102",
+      "dayOfWeek": "Seshanba",
+      "startTime": "15:00",
+      "endTime": "17:00",
+      "room": "B-204 Studiya",
+      "topic": "TypeScript Generics va React Hooks arxitekturasi"
+    },
+    {
+      "id": "sch-5",
+      "groupId": "grp-web-102",
+      "dayOfWeek": "Payshanba",
+      "startTime": "15:00",
+      "endTime": "17:00",
+      "room": "B-204 Studiya",
+      "topic": "REST API integratsiya va autentifikatsiya"
+    }
+  ],
+  "grades": [
+    {
+      "id": "grd-1",
+      "studentId": "stu-1",
+      "groupId": "grp-ai-101",
+      "courseId": "crs-ai",
+      "teacherId": "tch-ai",
+      "title": "1-modul: Python va NumPy nazorat ishi",
+      "score": 92,
+      "maxScore": 100,
+      "date": "2026-12-07",
+      "comment": "Matritsa operatsiyalari aniq va optimal bajarilgan."
+    },
+    {
+      "id": "grd-2",
+      "studentId": "stu-2",
+      "groupId": "grp-web-102",
+      "courseId": "crs-prog",
+      "teacherId": "tch-web",
+      "title": "1-modul: Responsive UI va TypeScript",
+      "score": 95,
+      "maxScore": 100,
+      "date": "2026-12-07",
+      "comment": "Komponentlar tuzilishi toza va qulay."
+    }
+  ],
+  "attendance": [
+    {
+      "id": "att-1",
+      "studentId": "stu-1",
+      "groupId": "grp-ai-101",
+      "date": "2026-12-07",
+      "status": "Kelgan",
+      "recordedBy": "tch-ai"
+    },
+    {
+      "id": "att-2",
+      "studentId": "stu-2",
+      "groupId": "grp-web-102",
+      "date": "2026-12-07",
+      "status": "Kelgan",
+      "recordedBy": "tch-web"
+    }
+  ],
+  "assignments": [
+    {
+      "id": "asg-1",
+      "groupId": "grp-ai-101",
+      "teacherId": "tch-ai",
+      "title": "Chiziqli regressiya modelini noldan yozish",
+      "description": "NumPy kutubxonasi yordamida gradient tushish algoritmini amalga oshiring va xatolik grafigini chiqaring.",
+      "dueDate": "2026-12-12",
+      "maxScore": 100,
+      "createdAt": "2026-12-07T13:43:54.930Z"
+    },
+    {
+      "id": "asg-2",
+      "groupId": "grp-web-102",
+      "teacherId": "tch-web",
+      "title": "React + TypeScript vazifalar boshqaruvchisi",
+      "description": "To'liq CRUD va filtrlar bilan jihozlangan responsive interfeys yarating.",
+      "dueDate": "2026-12-11",
+      "maxScore": 100,
+      "createdAt": "2026-12-07T13:43:54.930Z"
+    }
+  ],
+  "materials": [
+    {
+      "id": "mat-1",
+      "groupId": "grp-ai-101",
+      "courseId": "crs-ai",
+      "teacherId": "tch-ai",
+      "title": "PyTorch asoslari: 1-dars taqdimoti",
+      "type": "Taqdimot",
+      "url": "#pytorch-guide",
+      "description": "Tensorlar, GPU tezlashtirish va avtomatik differensiallash bo'yicha qo'llanma.",
+      "createdAt": "2026-12-07T13:43:54.930Z"
+    },
+    {
+      "id": "mat-2",
+      "groupId": "grp-web-102",
+      "courseId": "crs-prog",
+      "teacherId": "tch-web",
+      "title": "TypeScript va Zamonaviy React arxitekturasi",
+      "type": "Hujjat",
+      "url": "#ts-react-guide",
+      "description": "Tip xavfsizligi, custom hooklar va API integratsiya namunalari.",
+      "createdAt": "2026-12-07T13:43:54.930Z"
+    }
+  ],
+  "news": [
+    {
+      "id": "news-1",
+      "title": "CAMPUS akademiyasida yangi Sun'iy Intellekt laboratoriyasi ochildi",
+      "summary": "Talabalar zamonaviy hisoblash klasterlarida real LLM va kompyuter ko'rish modellarini o'qitish imkoniyatiga ega bo'lishdi.",
+      "contentHtml": "<p>CAMPUS IT akademiyasi talabalari uchun zamonaviy sun'iy intellekt laboratoriyasi foydalanishga topshirildi.</p><h3>Laboratoriya imkoniyatlari</h3><ul><li>Amaliy PyTorch va TensorFlow mashg'ulotlari</li><li>O'zbek tilidagi LLM va RAG tizimlarini testlash</li><li>Haftalik mentorlik va ochiq seminarlar</li></ul><p>Yangi o'quv mavsumida barcha AI yo'nalishi tinglovchilari ushbu laboratoriyadan bepul foydalanishadi.</p>",
+      "coverImage": "/src/assets/images/news_tech_summit_1796650444856.jpg",
+      "publishedAt": "2026-12-07",
+      "author": "CAMPUS Tahririyati",
+      "category": "Akademiya",
+      "status": "published",
+      "updatedAt": "2026-12-07T13:43:54.930Z"
+    },
+    {
+      "id": "news-2",
+      "title": "2026-yilgi qabul: Veb-ishlab chiqish va UI/UX yoʻnalishlariga roʻyxatga olish boshlandi",
+      "summary": "Amaliy loyihalar asosida 6–7 oylik intensiv dasturlarga arizalar qabul qilinmoqda. Guruhlar 18 nafargacha talaba bilan cheklangan.",
+      "contentHtml": "<p>Yangi guruhlarga qabul jarayoni rasman ochildi. Har bir yo'nalish bo'yicha darslar amaliyotchi Senior muhandislar tomonidan olib boriladi.</p><p>Ro'yxatdan o'tish uchun saytning Qabul bo'limidan ariza yuboring — administratorlar 24 soat ichida siz bilan bog'lanishadi.</p>",
+      "coverImage": "/src/assets/images/course_web_design_1796650444110.jpg",
+      "publishedAt": "2026-12-07",
+      "author": "Qabul komissiyasi",
+      "category": "Qabul",
+      "status": "published",
+      "updatedAt": "2026-12-07T13:43:54.930Z"
+    },
+    {
+      "id": "news-3",
+      "title": "Kiberxavfsizlik boʻyicha ochiq master-klass va amaliy CTF musobaqasi",
+      "summary": "Kelayotgan shanba kuni tarmoq himoyasi va OWASP zaifliklarini tahlil qilish boʻyicha ochiq seminar boʻlib oʻtadi.",
+      "contentHtml": "<p>Kiberxavfsizlik yo'nalishiga qiziquvchi barcha yoshlar uchun ochiq amaliy mashg'ulot tashkil etilmoqda.</p><p>Ishtirokchilar real laboratoriya muhitida tarmoq trafikini tahlil qilish va himoya choralarini qo'llashni o'rganadilar.</p>",
+      "coverImage": "/src/assets/images/course_cybersecurity_1796650444749.jpg",
+      "publishedAt": "2026-12-07",
+      "author": "Jasurbek Tursunov",
+      "category": "Tadbirlar",
+      "status": "published",
+      "updatedAt": "2026-12-07T13:43:54.930Z"
+    }
+  ],
+  "applications": [],
+  "notifications": [
+    {
+      "id": "ntf-1",
+      "targetRole": "student",
+      "title": "Yangi uy vazifasi joylandi",
+      "message": "O'qituvchi tomonidan yangi amaliy topshiriq e'lon qilindi. Muddatni kabinetingizdan tekshiring.",
+      "type": "info",
+      "isReadBy": [],
+      "createdAt": "2026-12-07T13:43:54.930Z"
+    },
+    {
+      "id": "ntf-2",
+      "targetRole": "all",
+      "title": "CAMPUS Android PWA ishga tushdi",
+      "message": "Endi CAMPUS platformasini Android telefoningizga ilova sifatida o'rnatib oflayn rejimda ham foydalanishingiz mumkin.",
+      "type": "success",
+      "isReadBy": [],
+      "createdAt": "2026-12-07T13:43:54.930Z"
+    }
+  ],
+  "media": [],
+  "settings": {
+    "heroTitle": "CAMPUS AYTI ACADEMY",
+    "heroSubtitle": "Sun'iy intellekt, dasturlash, web sayt yaratish, web dizayn va zamonaviy IT texnologiyalarini biz bilan o‘rganing.",
+    "heroBadge": "Kelajak texnologiyalari shu yerdan boshlanadi.",
+    "aboutText": "CAMPUS AYTI ACADEMY — zamonaviy texnologiyalar va xalqaro IT ta'lim standartlarini birlashtirgan akademiya. Har bir tinglovchi amaliyotchi mentorlar rahbarligida real loyihalar yaratadi va shaxsiy AI yordamchisi ko‘magida rivojlanadi.",
+    "phone": "+998 93 263 34 56",
+    "email": "info@campus.uz",
+    "workingHours": "Dushanba – Shanba · 09:00 – 21:00",
+    "address": "IT Center Oltinko‘l, Oltinko‘l tumani, Andijon viloyati, O‘zbekiston.",
+    "lat": null,
+    "lng": null,
+    "locationReference": "IT Center Oltinko‘l, Oltinko‘l tumani, Andijon viloyati, O‘zbekiston.",
+    "locationVerified": false,
+    "phone2": "+998 93 038 25 24",
+    "telegramUrl": "https://t.me/campus_AYTI_academy"
+  }
+}

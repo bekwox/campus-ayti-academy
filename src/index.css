@@ -1,0 +1,88 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-sans: 'DM Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  body {
+    font-family: var(--font-sans);
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono, .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.cyber-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(22, 119, 255, 0.09) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 229, 255, 0.07) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+.cyber-card {
+  box-shadow: 0 0 0 1px rgba(22, 119, 255, 0.22), 0 14px 36px -14px rgba(0, 12, 36, 0.65);
+}
+
+.cyber-glow-border {
+  box-shadow:
+    0 0 28px -6px rgba(0, 229, 255, 0.35),
+    inset 0 0 0 1px rgba(0, 229, 255, 0.36);
+}
+
+.cyber-poster-glow {
+  box-shadow:
+    0 0 38px rgba(0, 229, 255, 0.42),
+    0 18px 42px -10px rgba(4, 11, 26, 0.85);
+}
+
+.cyber-btn-glow {
+  box-shadow: 0 0 22px -2px rgba(22, 119, 255, 0.72);
+}
+
+@keyframes campusMarkerPulse {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.85;
+  }
+  70% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+.campus-marker-pulse {
+  animation: campusMarkerPulse 2.2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+.leaflet-container {
+  font-family: var(--font-sans);
+  z-index: 1;
+  background: #071329;
+}
+
+.campus-leaflet-popup .leaflet-popup-content-wrapper {
+  background: #071329;
+  color: #ffffff;
+  border: 1px solid rgba(0, 229, 255, 0.45);
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.campus-leaflet-popup .leaflet-popup-tip {
+  background: #071329;
+  border: 1px solid rgba(0, 229, 255, 0.35);
+}
