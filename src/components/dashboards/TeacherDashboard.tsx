@@ -914,13 +914,18 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
           <select
             value={selectedGroupId}
             onChange={(e) => setSelectedGroupId(e.target.value)}
-            className="rounded-lg border border-slate-300 dark:border-[#1677FF]/40 bg-white dark:bg-[#071329] px-3 py-2 text-xs font-semibold text-slate-900 dark:text-white"
+            disabled={groups.length === 0}
+            className="rounded-lg border border-slate-300 dark:border-[#1677FF]/40 bg-white dark:bg-[#071329] px-3 py-2 text-xs font-semibold text-slate-900 dark:text-white disabled:opacity-60"
           >
-            {groups.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.name} ({g.room})
-              </option>
-            ))}
+            {groups.length === 0 ? (
+              <option value="">Guruh biriktirilmagan</option>
+            ) : (
+              groups.map((g) => (
+                <option key={g.id} value={g.id}>
+                  {g.name} ({g.room})
+                </option>
+              ))
+            )}
           </select>
         </div>
       }
@@ -2683,6 +2688,18 @@ export const TeacherDashboard: React.FC<TeacherDashboardProps> = ({
                 <p className="mt-0.5 font-semibold text-slate-900 dark:text-white">
                   {teacher.specialization} ({teacher.experienceYears} yil)
                 </p>
+                {teacher.technologies && teacher.technologies.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {teacher.technologies.map((tech) => (
+                      <span
+                        key={tech}
+                        className="rounded-md border border-[#1677FF]/30 bg-[#1677FF]/10 px-2 py-0.5 text-[11px] font-medium text-[#00E5FF]"
+                      >
+                        {tech}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
 

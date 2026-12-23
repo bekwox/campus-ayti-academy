@@ -39,10 +39,12 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { CampusVideoSection } from './components/CampusVideoSection';
 import { CertificateVerifier } from './components/CertificateCard';
 import { ContactFormCard } from './components/ContactFormCard';
 import { CyberCourseArtwork, PosterTileIllustration, UkFlagBadge } from './components/CyberCourseArtwork';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
+import { SplashScreen } from './components/SplashScreen';
 import { useTheme } from './hooks/useTheme';
 import { apiRequest, setSessionToken } from './services/api';
 import { sanitizeUrl } from './utils/sanitize';
@@ -58,6 +60,9 @@ const AuthModal = lazy(() =>
 );
 const CourseDetailModal = lazy(() =>
   import('./components/CourseDetailModal').then((m) => ({ default: m.CourseDetailModal })),
+);
+const PortalLoginPage = lazy(() =>
+  import('./components/PortalLoginPage').then((m) => ({ default: m.PortalLoginPage })),
 );
 const AdminDashboard = lazy(() =>
   import('./components/dashboards/AdminDashboard').then((m) => ({ default: m.AdminDashboard })),
@@ -79,6 +84,7 @@ import type {
   Course,
   NewsArticle,
   PublicBootstrapData,
+  PublicTeacher,
   StudentProject,
 } from './types/campus';
 
@@ -118,6 +124,54 @@ const STATIC_GALLERY = [
   },
 ];
 
+const DEFAULT_TEACHERS: PublicTeacher[] = [
+  {
+    id: 'tch-ai',
+    fullName: 'Sardorbek Karimov',
+    specialization: "Sun'iy intellekt va Machine Learning",
+    bio: '7 yillik tajribaga ega ML muhandis. Python, PyTorch, LLM arxitekturasi va kompyuter ko‘rish tizimlari bo‘yicha mentor.',
+    experienceYears: 7,
+    avatarUrl: '',
+    technologies: ['Python', 'PyTorch', 'LLM', 'Computer Vision'],
+  },
+  {
+    id: 'tch-ml-dev',
+    fullName: 'Javlonbek Abdullayev',
+    specialization: "Sun'iy intellekt va Software Development",
+    bio: '4 yillik tajribaga ega ML muhandis. Python, JavaScript (JS), SQL, Django arxitekturasi va kompyuter ko‘rish tizimlari bo‘yicha mentor.',
+    experienceYears: 4,
+    avatarUrl: '',
+    technologies: ['Python', 'JavaScript (JS)', 'SQL', 'Django', 'Computer Vision'],
+  },
+  {
+    id: 'tch-web',
+    fullName: 'Dilnoza Rahimova',
+    specialization: 'Full-Stack Web va UI/UX Dizayn',
+    bio: 'Senior Product Engineer va Dizayn Tizimlar meʼmori. TypeScript, React, Node.js hamda Figma dizayn tizimlari boʻyicha amaliy ustoz.',
+    experienceYears: 6,
+    avatarUrl: '',
+    technologies: ['TypeScript', 'React', 'Node.js', 'Figma'],
+  },
+  {
+    id: 'tch-sec',
+    fullName: 'Jasurbek Tursunov',
+    specialization: 'Kiberxavfsizlik va Android Engineering',
+    bio: 'Sertifikatlangan axborot xavfsizligi mutaxassisi va Kotlin/Android arxitektori. Tarmoq himoyasi va mobil ilovalar xavfsizligi boʻyicha mentor.',
+    experienceYears: 8,
+    avatarUrl: '',
+    technologies: ['Cybersecurity', 'Android', 'Kotlin', 'Network Security'],
+  },
+  {
+    id: 'tch-fe-ux',
+    fullName: 'Mamatisaqova Ruxshona',
+    specialization: 'Frontend dasturchi va UX/UI dizayner.',
+    bio: '3 yillik tajribaga ega mutaxassis. Frontend dasturlash, grafik dizayn va robototexnika yo‘nalishlari bo‘yicha mentor.',
+    experienceYears: 3,
+    avatarUrl: '',
+    technologies: ['Frontend', 'UX/UI Design', 'Graphic Design', 'Robotics'],
+  },
+];
+
 function getCourseIcon(course: Course, sizeClass = 'h-5 w-5 text-[#00E5FF]') {
   const key = `${course.id} ${course.slug} ${course.category} ${course.title}`.toLowerCase();
   if (key.includes('robo')) return <Bot className={sizeClass} />;
@@ -132,7 +186,32 @@ export default function App() {
   const [bootstrap, setBootstrap] = useState<PublicBootstrapData | null>(null);
   const [loadingPublic, setLoadingPublic] = useState(true);
   const [user, setUser] = useState<AuthUser | null>(null);
-  const [viewMode, setViewMode] = useState<'public' | 'dashboard' | 'contact'>('public');
+  const [viewMode, setViewMode] = useState<
+    'public' | 'dashboard' | 'contact' | 'admin-login' | 'teacher-login' | 'student-login'
+  >(() => {
+    if (typeof window === 'undefined') return 'public';
+    const p = window.location.pathname;
+    if (p === '/aloqa') return 'contact';
+    if (p === '/admin' || p === '/admin/login') return 'admin-login';
+    if (p === '/teacher' || p === '/teacher/login') return 'teacher-login';
+    if (p === '/student' || p === '/student/login') return 'student-login';
+    return 'public';
+  });
+  const [authChecking, setAuthChecking] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    const p = window.location.pathname;
+    return (
+      p === '/admin' ||
+      p === '/admin/login' ||
+      p === '/admin/dashboard' ||
+      p === '/teacher' ||
+      p === '/teacher/login' ||
+      p === '/teacher/dashboard' ||
+      p === '/student' ||
+      p === '/student/login' ||
+      p === '/student/dashboard'
+    );
+  });
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -188,12 +267,27 @@ export default function App() {
   useEffect(() => {
     loadBootstrap();
     const pathname = typeof window !== 'undefined' ? window.location.pathname : '/';
-    const isDashboardPath =
-      pathname === '/admin/dashboard' ||
-      pathname === '/teacher/dashboard' ||
-      pathname === '/student/dashboard';
+    const loginRoutePortal: 'admin' | 'teacher' | 'student' | null =
+      pathname === '/admin' || pathname === '/admin/login'
+        ? 'admin'
+        : pathname === '/teacher' || pathname === '/teacher/login'
+          ? 'teacher'
+          : pathname === '/student' || pathname === '/student/login'
+            ? 'student'
+            : null;
+    const dashboardRouteRole: 'admin' | 'teacher' | 'student' | null =
+      pathname === '/admin/dashboard'
+        ? 'admin'
+        : pathname === '/teacher/dashboard'
+          ? 'teacher'
+          : pathname === '/student/dashboard'
+            ? 'student'
+            : null;
+
     if (pathname === '/aloqa') {
       setViewMode('contact');
+    } else if (loginRoutePortal) {
+      setViewMode(`${loginRoutePortal}-login`);
     }
 
     apiRequest<{ user: AuthUser | null; token?: string }>('/api/auth/me')
@@ -203,20 +297,45 @@ export default function App() {
         }
         if (res.user) {
           setUser(res.user);
-          if (isDashboardPath) {
-            setViewMode('dashboard');
-            if (typeof window !== 'undefined' && pathname !== `/${res.user.role}/dashboard`) {
-              window.history.replaceState({}, '', `/${res.user.role}/dashboard`);
+          if (loginRoutePortal) {
+            if (res.user.role === loginRoutePortal) {
+              setViewMode('dashboard');
+              if (typeof window !== 'undefined') {
+                window.history.replaceState({}, '', `/${loginRoutePortal}/dashboard`);
+              }
+            } else {
+              setViewMode(`${loginRoutePortal}-login`);
+            }
+          } else if (dashboardRouteRole) {
+            if (res.user.role === dashboardRouteRole) {
+              setViewMode('dashboard');
+            } else {
+              setViewMode(`${dashboardRouteRole}-login`);
+              if (typeof window !== 'undefined') {
+                window.history.replaceState({}, '', `/${dashboardRouteRole}/login`);
+              }
             }
           }
-        } else if (isDashboardPath) {
-          setAuthModalOpen(true);
+        } else if (loginRoutePortal) {
+          setViewMode(`${loginRoutePortal}-login`);
+        } else if (dashboardRouteRole) {
+          setViewMode(`${dashboardRouteRole}-login`);
+          if (typeof window !== 'undefined') {
+            window.history.replaceState({}, '', `/${dashboardRouteRole}/login`);
+          }
         }
       })
       .catch(() => {
-        if (isDashboardPath) {
-          setAuthModalOpen(true);
+        const targetPortal = loginRoutePortal || dashboardRouteRole;
+        if (targetPortal) {
+          setViewMode(`${targetPortal}-login`);
+          if (typeof window !== 'undefined' && dashboardRouteRole) {
+            window.history.replaceState({}, '', `/${targetPortal}/login`);
+          }
         }
+      })
+      .finally(() => {
+        setAuthChecking(false);
       });
 
     const handlePopState = () => {
@@ -224,17 +343,18 @@ export default function App() {
       const nextPath = window.location.pathname;
       if (nextPath === '/aloqa') {
         setViewMode('contact');
-      } else if (
-        nextPath === '/admin/dashboard' ||
-        nextPath === '/teacher/dashboard' ||
-        nextPath === '/student/dashboard'
-      ) {
-        if (userRef.current) {
-          setViewMode('dashboard');
-        } else {
-          setViewMode('public');
-          setAuthModalOpen(true);
-        }
+      } else if (nextPath === '/admin' || nextPath === '/admin/login') {
+        setViewMode(userRef.current?.role === 'admin' ? 'dashboard' : 'admin-login');
+      } else if (nextPath === '/teacher' || nextPath === '/teacher/login') {
+        setViewMode(userRef.current?.role === 'teacher' ? 'dashboard' : 'teacher-login');
+      } else if (nextPath === '/student' || nextPath === '/student/login') {
+        setViewMode(userRef.current?.role === 'student' ? 'dashboard' : 'student-login');
+      } else if (nextPath === '/admin/dashboard') {
+        setViewMode(userRef.current?.role === 'admin' ? 'dashboard' : 'admin-login');
+      } else if (nextPath === '/teacher/dashboard') {
+        setViewMode(userRef.current?.role === 'teacher' ? 'dashboard' : 'teacher-login');
+      } else if (nextPath === '/student/dashboard') {
+        setViewMode(userRef.current?.role === 'student' ? 'dashboard' : 'student-login');
       } else {
         setViewMode('public');
       }
@@ -265,11 +385,30 @@ export default function App() {
     syncRoutePath(nextView === 'contact' ? '/aloqa' : '/');
   };
 
+  const openPortalLogin = (portal: 'admin' | 'teacher' | 'student') => {
+    setMobileMenuOpen(false);
+    if (userRef.current?.role === portal) {
+      enterDashboard(portal);
+      return;
+    }
+    setViewMode(`${portal}-login`);
+    syncRoutePath(`/${portal}/login`);
+    if (typeof window !== 'undefined') {
+      setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 30);
+    }
+  };
+
   const handleLogout = async () => {
+    const prevRole = userRef.current?.role;
     await apiRequest('/api/auth/logout', { method: 'POST' }).catch(() => {});
     setSessionToken(null);
     setUser(null);
-    exitDashboardTo('public');
+    if (prevRole === 'admin' || prevRole === 'teacher' || prevRole === 'student') {
+      setViewMode(`${prevRole}-login`);
+      syncRoutePath(`/${prevRole}/login`);
+    } else {
+      exitDashboardTo('public');
+    }
   };
 
   const openAdmission = (courseId?: string) => {
@@ -373,6 +512,14 @@ export default function App() {
     return [...uploaded, ...STATIC_GALLERY];
   }, [bootstrap]);
 
+  const galleryVideos = useMemo(
+    () =>
+      galleryItems
+        .filter((item) => item.kind === 'video')
+        .map(({ id, title, url }) => ({ id, title, url })),
+    [galleryItems],
+  );
+
   const filteredProjects = useMemo(() => {
     const items = bootstrap?.projects || [];
     if (projectFilter === 'Barchasi') return items;
@@ -390,7 +537,8 @@ export default function App() {
     'IT Center Oltinko‘l, Oltinko‘l tumani, Andijon viloyati, O‘zbekiston.';
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#050B18] dark:text-white transition-colors">
+    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#050B18] dark:text-white transition-colors pwa-safe-bottom">
+      <SplashScreen />
       {settings?.systemBanner && settings.systemBanner.trim().length > 0 && (
         <div className="border-b border-[#00E5FF]/30 bg-[#071329] px-4 py-2 text-center text-xs font-medium text-[#00E5FF]">
           {settings.systemBanner}
@@ -398,7 +546,7 @@ export default function App() {
       )}
 
       {/* Top Navigation — Cyber Futuristic Header */}
-      <header className="sticky top-0 z-40 border-b border-[#1677FF]/30 bg-[#040B1A]/95 text-white backdrop-blur-md">
+      <header className="sticky top-0 z-40 border-b border-[#1677FF]/30 bg-[#040B1A]/95 text-white backdrop-blur-md pwa-safe-top">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 py-3">
           {/* Left: Official Stacked Brand Wordmark */}
           <button
@@ -406,17 +554,15 @@ export default function App() {
             onClick={() => scrollToSection('top')}
             className="inline-flex items-center gap-3 text-left shrink-0"
           >
-            {safeLogoUrl && safeLogoUrl !== '/icon.svg' ? (
-              <img
-                src={safeLogoUrl}
-                alt="CAMPUS AYTI ACADEMY"
-                className="h-9 w-9 rounded-lg object-cover border border-[#00E5FF]/50"
-              />
-            ) : (
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#0B2447] to-[#040B1A] border border-[#00E5FF]/50 shadow-[0_0_16px_rgba(0,229,255,0.45)]">
-                <GraduationCap className="h-6 w-6 text-[#00E5FF]" />
-              </span>
-            )}
+            <img
+              src={
+                safeLogoUrl && safeLogoUrl !== '/icon.svg'
+                  ? safeLogoUrl
+                  : '/assets/aistudio/photo_2026-06-20_16-53-33_6fe4b33c.jpg'
+              }
+              alt="CAMPUS AYTI ACADEMY"
+              className="h-10 w-10 rounded-xl bg-white p-0.5 object-contain border border-[#00E5FF]/50 shadow-[0_0_16px_rgba(0,229,255,0.4)] shrink-0"
+            />
             <span className="flex flex-col leading-none">
               <span className="font-display text-lg sm:text-xl font-extrabold tracking-tight text-white">
                 CAMPUS
@@ -487,8 +633,9 @@ export default function App() {
             </button>
           </nav>
 
-          {/* Right: Kirish & Ro'yxatdan o'tish */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          {/* Right: Install App, Kirish & Ro'yxatdan o'tish */}
+          <div className="flex items-center gap-2 shrink-0">
+            <PWAInstallButton variant="compact" className="hidden md:inline-flex" />
             <button
               type="button"
               onClick={() => {
@@ -577,22 +724,68 @@ export default function App() {
             >
               {user ? (viewMode === 'dashboard' ? 'Saytga qaytish' : 'Kabinet') : 'Kirish'}
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                openAdmission();
-              }}
-              className="mt-2 w-full rounded-full bg-gradient-to-r from-[#1677FF] to-[#00C8FF] py-2.5 text-sm font-semibold text-white"
-            >
-              Ro‘yxatdan o‘tish
-            </button>
+            <div className="pt-2 space-y-2">
+              <PWAInstallButton variant="primary" className="w-full py-2.5" />
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  openAdmission();
+                }}
+                className="w-full rounded-full border border-[#00E5FF]/45 bg-[#050B18] py-2.5 text-sm font-semibold text-white hover:border-[#00E5FF]"
+              >
+                Ro‘yxatdan o‘tish
+              </button>
+            </div>
           </div>
         )}
       </header>
 
       {/* Main Content */}
-      {viewMode === 'dashboard' && user ? (
+      {authChecking ? (
+        <main className="flex min-h-[80vh] items-center justify-center bg-[#040B1A] px-4">
+          <div className="w-full max-w-sm rounded-2xl border border-[#00E5FF]/35 bg-[#071329]/85 p-8 text-center backdrop-blur-xl space-y-3">
+            <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-[#1677FF]/30 border-t-[#00E5FF]" />
+            <p className="text-sm font-medium text-slate-200">
+              Sessiya tekshirilmoqda...
+            </p>
+          </div>
+        </main>
+      ) : viewMode === 'admin-login' || viewMode === 'teacher-login' || viewMode === 'student-login' ? (
+        <main className="min-h-[80vh]">
+          <Suspense
+            fallback={
+              <div className="min-h-[80vh] bg-[#040B1A] px-4 py-16">
+                <div className="mx-auto h-96 max-w-md animate-pulse rounded-3xl border border-[#1677FF]/30 bg-[#071329]/80" />
+              </div>
+            }
+          >
+            <PortalLoginPage
+              portal={
+                viewMode === 'admin-login'
+                  ? 'admin'
+                  : viewMode === 'teacher-login'
+                    ? 'teacher'
+                    : 'student'
+              }
+              courses={bootstrap?.courses || []}
+              currentUser={user}
+              onAuthenticated={(loggedInUser) => {
+                setUser(loggedInUser);
+                enterDashboard(loggedInUser.role);
+              }}
+              onSwitchPortal={(nextPortal) => openPortalLogin(nextPortal)}
+              onBackHome={() => exitDashboardTo('public')}
+              onLogoutCurrentUser={async () => {
+                await apiRequest('/api/auth/logout', { method: 'POST' }).catch(() => {});
+                setSessionToken(null);
+                setUser(null);
+              }}
+              onGoOwnDashboard={(role) => enterDashboard(role)}
+            />
+          </Suspense>
+        </main>
+      ) : viewMode === 'dashboard' && user ? (
         <main className="min-h-[80vh]">
           <div className="border-b border-slate-200 dark:border-[#1677FF]/25 bg-white dark:bg-[#071329]">
             <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-2.5 text-xs">
@@ -629,6 +822,7 @@ export default function App() {
               <AdminDashboard
                 user={user}
                 onSettingsOrCatalogChanged={loadBootstrap}
+                onUserUpdated={(updated) => setUser(updated)}
                 onLogout={handleLogout}
               />
             )}
@@ -876,6 +1070,7 @@ export default function App() {
                       <Info className="h-4 w-4 text-[#00E5FF]" />
                       Biz haqimizda
                     </button>
+                    <PWAInstallButton variant="compact" className="py-2.5 px-4 text-xs sm:text-sm sm:hidden" />
                   </div>
                 </div>
 
@@ -1355,7 +1550,7 @@ export default function App() {
                 <div>
                   <p className="text-xs font-medium text-slate-400">Tajribali mentorlar</p>
                   <p className="mt-1 font-mono text-2xl font-bold text-white tabular-nums">
-                    {bootstrap?.stats.teachersCount ?? 3}
+                    {bootstrap?.stats.teachersCount ?? DEFAULT_TEACHERS.length}
                   </p>
                 </div>
                 <div>
@@ -1543,43 +1738,68 @@ export default function App() {
                 </h2>
               </div>
 
-              <div className="mt-10 grid gap-6 md:grid-cols-3">
-                {(bootstrap?.teachers || []).map((t) => (
-                  <div
+              <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                {(bootstrap?.teachers && bootstrap.teachers.length > 0
+                  ? bootstrap.teachers
+                  : DEFAULT_TEACHERS
+                ).map((t) => (
+                  <article
                     key={t.id}
-                    className="rounded-xl border border-slate-200 dark:border-[#1677FF]/30 bg-white dark:bg-[#050B18]/85 p-6"
+                    className="group relative flex flex-col justify-between rounded-2xl border border-slate-200/80 dark:border-[#1677FF]/35 bg-white/90 dark:bg-[#050B18]/80 p-6 backdrop-blur-xl transition-all duration-300 hover:-translate-y-1.5 hover:border-[#00E5FF]/70 hover:shadow-[0_0_32px_-8px_rgba(0,229,255,0.38)]"
                   >
-                    <div className="flex items-center gap-4">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-[#1677FF]/40 bg-[#071329] font-display text-sm font-bold text-[#00E5FF]">
-                        {sanitizeUrl(t.avatarUrl) && !failedImages[`tch-${t.id}`] ? (
-                          <img
-                            src={sanitizeUrl(t.avatarUrl)}
-                            alt={t.fullName}
-                            loading="lazy"
-                            decoding="async"
-                            onError={() => markImageFailed(`tch-${t.id}`)}
-                            className="h-full w-full rounded-xl object-cover"
-                          />
-                        ) : (
-                          <GraduationCap className="h-6 w-6" />
-                        )}
+                    <div>
+                      <div className="flex items-start gap-3.5">
+                        <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-xl border border-[#1677FF]/45 bg-[#071329] font-display text-sm font-bold text-[#00E5FF] shadow-[0_0_16px_rgba(22,119,255,0.22)] transition-transform duration-300 group-hover:scale-105">
+                          {sanitizeUrl(t.avatarUrl) && !failedImages[`tch-${t.id}`] ? (
+                            <img
+                              src={sanitizeUrl(t.avatarUrl)}
+                              alt={t.fullName}
+                              loading="lazy"
+                              decoding="async"
+                              onError={() => markImageFailed(`tch-${t.id}`)}
+                              className="h-full w-full rounded-xl object-cover"
+                            />
+                          ) : (
+                            <GraduationCap className="h-6 w-6" />
+                          )}
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug">
+                            {t.fullName}
+                          </h3>
+                          <p className="mt-1 text-xs font-semibold text-[#1677FF] dark:text-[#00E5FF] leading-snug">
+                            {t.specialization}
+                          </p>
+                        </div>
                       </div>
-                      <div>
-                        <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
-                          {t.fullName}
-                        </h3>
-                        <p className="text-xs text-[#1677FF] dark:text-[#00E5FF]">
-                          {t.specialization}
-                        </p>
-                      </div>
+
+                      <p className="mt-4 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                        {t.bio}
+                      </p>
+
+                      {Array.isArray(t.technologies) && t.technologies.length > 0 && (
+                        <div className="mt-4 flex flex-wrap gap-1.5">
+                          {t.technologies.map((tech) => (
+                            <span
+                              key={tech}
+                              className="rounded-md border border-[#1677FF]/30 bg-[#1677FF]/10 px-2 py-0.5 text-[11px] font-medium text-[#1677FF] dark:border-[#00E5FF]/25 dark:bg-[#071329]/85 dark:text-[#00E5FF]"
+                            >
+                              {tech}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </div>
-                    <p className="mt-4 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-                      {t.bio}
-                    </p>
-                    <p className="mt-4 font-mono text-xs text-slate-500 dark:text-slate-400">
-                      Amaliy tajriba: {t.experienceYears} yil
-                    </p>
-                  </div>
+
+                    <div className="mt-5 flex items-center justify-between gap-2 border-t border-slate-200/80 dark:border-[#1677FF]/20 pt-4 font-mono text-xs">
+                      <span className="text-slate-500 dark:text-slate-400">
+                        Amaliy tajriba: {t.experienceYears} yil.
+                      </span>
+                      <span className="rounded-md border border-[#1677FF]/35 bg-[#1677FF]/10 px-2 py-0.5 font-semibold text-[#1677FF] dark:text-[#00E5FF]">
+                        {t.experienceYears} yil
+                      </span>
+                    </div>
+                  </article>
                 ))}
               </div>
             </div>
@@ -1676,6 +1896,9 @@ export default function App() {
               </div>
             )}
           </section>
+
+          {/* Kampusimiz haqida Video Section (Galereyadagi video mavjud bo‘lganda chiqadi) */}
+          <CampusVideoSection videos={galleryVideos} />
 
           {/* Galereya Section */}
           <section
@@ -1992,29 +2215,29 @@ export default function App() {
             </div>
           </section>
 
-          {/* Android Mobile PWA & Capacitor Showcase */}
+          {/* Android & iPhone Mobile PWA Showcase */}
           <section className="border-t border-[#1677FF]/30 bg-[#071329] text-white">
             <div className="mx-auto max-w-7xl px-4 sm:px-6 py-14">
               <div className="grid items-center gap-8 lg:grid-cols-12">
                 <div className="lg:col-span-8">
                   <p className="text-xs font-semibold text-[#00E5FF]">
-                    Android Mobil Ilova (PWA + Capacitor arxitekturasi)
+                    Android &amp; iPhone Mobil Ilova (PWA)
                   </p>
                   <h2 className="mt-2 font-display text-2xl sm:text-3xl font-bold">
-                    CAMPUS AYTI ACADEMY ilovasini Android telefoningizga o‘rnating
+                    CAMPUS AYTI ACADEMY ilovasini telefoningizga o‘rnating
                   </h2>
                   <p className="mt-3 max-w-2xl text-sm leading-relaxed text-slate-300">
-                    Oflayn keshlash, alohida ilova oynasi (standalone), maxsus CAMPUS AYTI ACADEMY ikonkasi va bildirishnomalar bilan ishlaydi. Kelajakda nativ Android APK yig‘ish uchun Capacitor sozlamasi (<span className="font-mono text-[#00E5FF]">capacitor.config.json</span>) tayyor.
+                    Google Play yoki App Store’siz to‘g‘ridan-to‘g‘ri Android Chrome va iPhone Safari orqali o‘rnating. Alohida to‘liq ekran (standalone), rasmiy CAMPUS AYTI ACADEMY ikonkasi, Splash Screen va oflayn rejim bilan ishlaydi.
                   </p>
                   {pushStatus && <p className="mt-3 text-xs text-[#00E5FF]">{pushStatus}</p>}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3 lg:col-span-4 lg:justify-end">
-                  <PWAInstallButton variant="primary" showFallbackInfo />
+                  <PWAInstallButton variant="primary" />
                   <button
                     type="button"
                     onClick={handleEnableNotifications}
-                    className="inline-flex items-center gap-2 rounded-lg border border-[#1677FF]/50 bg-[#050B18] px-4 py-2 text-sm font-medium text-white hover:border-[#00E5FF] transition-colors whitespace-nowrap shrink-0"
+                    className="inline-flex items-center gap-2 rounded-full border border-[#1677FF]/50 bg-[#050B18] px-4 py-2 text-xs sm:text-sm font-medium text-white hover:border-[#00E5FF] transition-colors whitespace-nowrap shrink-0"
                   >
                     <Bell className="h-4 w-4 text-[#00E5FF]" />
                     Bildirishnomani yoqish
@@ -2030,11 +2253,22 @@ export default function App() {
       <footer className="border-t border-slate-200 dark:border-[#1677FF]/25 bg-white dark:bg-[#050B18]">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 py-10 text-xs text-slate-500 dark:text-slate-400 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-6">
-            <div className="space-y-1.5">
-              <p className="font-display text-sm font-bold text-[#071329] dark:text-white">
-                CAMPUS AYTI ACADEMY
-              </p>
-              <p>IT Center Oltinko‘l, Oltinko‘l tumani, Andijon viloyati, O‘zbekiston</p>
+            <div className="flex items-center gap-3">
+              <img
+                src={
+                  safeLogoUrl && safeLogoUrl !== '/icon.svg'
+                    ? safeLogoUrl
+                    : '/assets/aistudio/photo_2026-06-20_16-53-33_6fe4b33c.jpg'
+                }
+                alt="CAMPUS AYTI ACADEMY"
+                className="h-10 w-10 rounded-xl bg-white p-0.5 object-contain border border-[#00E5FF]/40 shrink-0"
+              />
+              <div className="space-y-1">
+                <p className="font-display text-sm font-bold text-[#071329] dark:text-white">
+                  CAMPUS AYTI ACADEMY
+                </p>
+                <p>IT Center Oltinko‘l, Oltinko‘l tumani, Andijon viloyati, O‘zbekiston</p>
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-4">
@@ -2090,6 +2324,27 @@ export default function App() {
               </button>
               <button type="button" onClick={() => openAdmission()} className="hover:underline">
                 Ro‘yxatdan o‘tish
+              </button>
+              <button
+                type="button"
+                onClick={() => openPortalLogin('admin')}
+                className="font-medium text-[#1677FF] dark:text-[#00E5FF] hover:underline"
+              >
+                Admin kirish
+              </button>
+              <button
+                type="button"
+                onClick={() => openPortalLogin('teacher')}
+                className="font-medium text-[#1677FF] dark:text-[#00E5FF] hover:underline"
+              >
+                O‘qituvchi kirish
+              </button>
+              <button
+                type="button"
+                onClick={() => openPortalLogin('student')}
+                className="font-medium text-[#1677FF] dark:text-[#00E5FF] hover:underline"
+              >
+                Talaba kirish
               </button>
             </div>
           </div>
@@ -2178,6 +2433,7 @@ export default function App() {
               setUser(loggedInUser);
               enterDashboard(loggedInUser.role);
             }}
+            onOpenPortal={(portal) => openPortalLogin(portal)}
           />
         )}
 

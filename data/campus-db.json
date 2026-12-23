@@ -2,11 +2,12 @@
   "users": [
     {
       "id": "usr-admin",
-      "email": "admin@campus.uz",
-      "passwordHash": "db87f8ba337579e1477dcbe0abe9fb2d:0ee41d49ba97616778798a905aa7e0b9fe4ef1c583cec296179121268ad8155eb6bdb660d81b2a868e7007c1b0110b9772a0df685d7162380a0be5c027e33d03",
+      "email": "javlonbek@campus.uz",
+      "passwordHash": "56c792b1ff87b610c14851aaff9d1d8c:c18ce60a8f75e07d781588f8b3c5a56cd77df49e85d0a9fd835f8bdf54d842da6168f1731c2b07f14cf4aea64a9063c331576370cd362a0c90c5f6e50c7a0b15",
       "role": "admin",
-      "fullName": "CAMPUS Administrator",
-      "phone": "+998 71 200 00 01",
+      "fullName": "Javlonbek",
+      "phone": "+998 93 263 34 56",
+      "tokenVersion": 1,
       "createdAt": "2026-12-07T13:43:54.930Z"
     },
     {
@@ -38,6 +39,17 @@
       "phone": "+998 90 777 12 34",
       "studentId": "stu-1",
       "createdAt": "2026-12-07T13:43:54.930Z"
+    },
+    {
+      "id": "usr-tch-fe-ux",
+      "email": "ruhshona@campus.uz",
+      "passwordHash": "034d42bf13f635e692313ab3e9db96a3:5490a3ff12ba17dc0b89a79675382c914f1320ad6ce4598d5e92326fadccd6a185a588a75232893c02fc9064e24be2007b94ea070975cda1b814fddbe632dee8",
+      "role": "teacher",
+      "fullName": "Mamatisaqova Ruxshona",
+      "phone": "+998 90 615 24 03",
+      "teacherId": "tch-fe-ux",
+      "tokenVersion": 2,
+      "createdAt": "2026-12-16T18:04:27.360Z"
     }
   ],
   "courses": [
@@ -174,10 +186,39 @@
       "email": "sardor.karimov@campus.uz",
       "phone": "+998 90 120 45 10",
       "specialization": "Sun'iy intellekt va Machine Learning",
-      "bio": "7 yillik tajribaga ega ML muhandis. Python, PyTorch, LLM arxitekturasi va kompyuter ko'rish tizimlari bo'yicha mentor.",
+      "bio": "7 yillik tajribaga ega ML muhandis. Python, PyTorch, LLM arxitekturasi va kompyuter ko‘rish tizimlari bo‘yicha mentor.",
       "experienceYears": 7,
       "avatarUrl": "",
-      "createdAt": "2026-12-07T13:43:54.930Z"
+      "createdAt": "2026-12-07T13:43:54.930Z",
+      "technologies": [
+        "Python",
+        "PyTorch",
+        "LLM",
+        "Computer Vision"
+      ]
+    },
+    {
+      "id": "tch-ml-dev",
+      "fullName": "Javlonbek Abdullayev",
+      "email": "javlonbek.abdullayev@campus.uz",
+      "phone": "+998 90 412 78 90",
+      "specialization": "Sun'iy intellekt va Software Development",
+      "bio": "4 yillik tajribaga ega ML muhandis. Python, JavaScript (JS), SQL, Django arxitekturasi va kompyuter ko‘rish tizimlari bo‘yicha mentor.",
+      "experienceYears": 4,
+      "avatarUrl": "",
+      "technologies": [
+        "Python",
+        "JavaScript (JS)",
+        "SQL",
+        "Django",
+        "Computer Vision"
+      ],
+      "status": "Faol",
+      "assignedCourseIds": [
+        "crs-ai",
+        "crs-prog"
+      ],
+      "createdAt": "2026-12-10T16:37:48.526Z"
     },
     {
       "id": "tch-web",
@@ -188,7 +229,13 @@
       "bio": "Senior Product Engineer va Dizayn Tizimlar meʼmori. TypeScript, React, Node.js hamda Figma dizayn tizimlari boʻyicha amaliy ustoz.",
       "experienceYears": 6,
       "avatarUrl": "",
-      "createdAt": "2026-12-07T13:43:54.930Z"
+      "createdAt": "2026-12-07T13:43:54.930Z",
+      "technologies": [
+        "TypeScript",
+        "React",
+        "Node.js",
+        "Figma"
+      ]
     },
     {
       "id": "tch-sec",
@@ -199,7 +246,36 @@
       "bio": "Sertifikatlangan axborot xavfsizligi mutaxassisi va Kotlin/Android arxitektori. Tarmoq himoyasi va mobil ilovalar xavfsizligi boʻyicha mentor.",
       "experienceYears": 8,
       "avatarUrl": "",
-      "createdAt": "2026-12-07T13:43:54.930Z"
+      "createdAt": "2026-12-07T13:43:54.930Z",
+      "technologies": [
+        "Cybersecurity",
+        "Android",
+        "Kotlin",
+        "Network Security"
+      ]
+    },
+    {
+      "id": "tch-fe-ux",
+      "fullName": "Mamatisaqova Ruxshona",
+      "email": "ruhshona@campus.uz",
+      "phone": "+998 90 615 24 03",
+      "specialization": "Frontend dasturchi va UX/UI dizayner",
+      "bio": "3 yillik tajribaga ega mutaxassis. Frontend dasturlash, grafik dizayn va robototexnika yo‘nalishlari bo‘yicha mentor.",
+      "experienceYears": 3,
+      "avatarUrl": "",
+      "technologies": [
+        "Frontend",
+        "UX/UI Design",
+        "Graphic Design",
+        "Robotics"
+      ],
+      "status": "Faol",
+      "assignedCourseIds": [
+        "crs-prog",
+        "crs-graphic",
+        "crs-robo"
+      ],
+      "createdAt": "2026-12-10T17:26:23.004Z"
     }
   ],
   "groups": [
@@ -212,7 +288,8 @@
       "room": "A-301 Laboratoriya",
       "startDate": "2026-12-07",
       "capacity": 18,
-      "createdAt": "2026-12-07T13:43:54.930Z"
+      "createdAt": "2026-12-07T13:43:54.930Z",
+      "status": "Faol"
     },
     {
       "id": "grp-web-102",
@@ -223,7 +300,8 @@
       "room": "B-204 Studiya",
       "startDate": "2026-12-07",
       "capacity": 20,
-      "createdAt": "2026-12-07T13:43:54.930Z"
+      "createdAt": "2026-12-07T13:43:54.930Z",
+      "status": "Faol"
     }
   ],
   "students": [
@@ -239,7 +317,10 @@
       "avatarUrl": "",
       "progressPercent": 78,
       "status": "Faol",
-      "createdAt": "2026-12-07T13:43:54.930Z"
+      "createdAt": "2026-12-07T13:43:54.930Z",
+      "accountStatus": "Faol",
+      "completedModules": [],
+      "completedMaterialIds": []
     },
     {
       "id": "stu-2",
@@ -253,7 +334,10 @@
       "avatarUrl": "",
       "progressPercent": 85,
       "status": "Faol",
-      "createdAt": "2026-12-07T13:43:54.930Z"
+      "createdAt": "2026-12-07T13:43:54.930Z",
+      "accountStatus": "Faol",
+      "completedModules": [],
+      "completedMaterialIds": []
     }
   ],
   "schedules": [
@@ -467,6 +551,230 @@
     "locationReference": "IT Center Oltinko‘l, Oltinko‘l tumani, Andijon viloyati, O‘zbekiston.",
     "locationVerified": false,
     "phone2": "+998 93 038 25 24",
-    "telegramUrl": "https://t.me/campus_AYTI_academy"
-  }
+    "telegramUrl": "https://t.me/campus_AYTI_academy",
+    "logoUrl": "/assets/aistudio/photo_2026-06-20_16-53-33_6fe4b33c.jpg"
+  },
+  "demoSetup": {
+    "initialized": true,
+    "initializedAt": "2026-12-09T18:28:04.236Z"
+  },
+  "submissions": [],
+  "tests": [
+    {
+      "id": "tst-ai-1",
+      "groupId": "grp-ai-101",
+      "courseId": "crs-ai",
+      "teacherId": "tch-ai",
+      "title": "1-modul nazorat testi: Python & NumPy asoslari",
+      "description": "Vektorizatsiya, matritsa o‘lchamlari va Gradient Descent bo‘yicha qisqa onlayn imtihon.",
+      "durationMinutes": 10,
+      "passingScorePercent": 60,
+      "maxAttempts": 2,
+      "status": "Faol",
+      "questions": [
+        {
+          "id": "q-ai-1",
+          "prompt": "NumPy kutubxonasida massiv o‘lchamini (qator va ustunlar sonini) ko‘rish uchun qaysi xususiyat ishlatiladi?",
+          "options": [
+            "arr.length",
+            "arr.shape",
+            "arr.count()",
+            "arr.bounds"
+          ],
+          "correctIndex": 1,
+          "points": 25,
+          "explanation": "NumPy ndarray obyektining o‘lchamlarini tuple ko‘rinishida .shape xususiyati qaytaradi."
+        },
+        {
+          "id": "q-ai-2",
+          "prompt": "Neyron tarmoqlarda chiziqli bo‘lmaganlikni kiritish uchun qaysi funksiya qo‘llaniladi?",
+          "options": [
+            "Aktivatsiya funksiyasi (masalan ReLU)",
+            "print() funksiyasi",
+            "CSV parser",
+            "HTTP router"
+          ],
+          "correctIndex": 0,
+          "points": 25,
+          "explanation": "ReLU, Sigmoid yoki Tanh kabi aktivatsiya funksiyalari tarmoqqa murakkab bog‘liqliklarni o‘rganish imkonini beradi."
+        },
+        {
+          "id": "q-ai-3",
+          "prompt": "Modelni o‘qitishda xatolik funksiyasi (Loss) minimumini topish algoritmi qaysi?",
+          "options": [
+            "Bubble Sort",
+            "Gradient Descent",
+            "Binary Search",
+            "DFS"
+          ],
+          "correctIndex": 1,
+          "points": 25,
+          "explanation": "Gradient Descent parametrlar bo‘yicha gradientga qarshi yo‘nalishda qadam tashlab Loss qiymatini kamaytiradi."
+        },
+        {
+          "id": "q-ai-4",
+          "prompt": "Overfitting (ortiqcha moslashish) nimani anglatadi?",
+          "options": [
+            "Model mashg'ulot ma'lumotlarini yodlab olib, yangi test ma'lumotlarda yomon ishlashi",
+            "GPU xotirasi to‘lib qolishi",
+            "Ma'lumotlar bazasiga ulanish uzilishi",
+            "Kod sintaksisi xatosi"
+          ],
+          "correctIndex": 0,
+          "points": 25,
+          "explanation": "Overfitting holatida model train setda yuqori natija ko‘rsatsa-da, umumlashtirish qobiliyatini yo‘qotadi."
+        }
+      ],
+      "createdAt": "2026-12-16T18:04:44.275Z"
+    },
+    {
+      "id": "tst-web-1",
+      "groupId": "grp-web-102",
+      "courseId": "crs-prog",
+      "teacherId": "tch-web",
+      "title": "1-modul imtihoni: TypeScript va React asoslari",
+      "description": "Komponentlar, state boshqaruvi va TypeScript tiplari bo‘yicha amaliy test.",
+      "durationMinutes": 10,
+      "passingScorePercent": 60,
+      "maxAttempts": 2,
+      "status": "Faol",
+      "questions": [
+        {
+          "id": "q-web-1",
+          "prompt": "React’da yon ta’sirlarni (API so‘rov, timer) boshqarish uchun qaysi hook ishlatiladi?",
+          "options": [
+            "useMemo",
+            "useEffect",
+            "useId",
+            "useRef"
+          ],
+          "correctIndex": 1,
+          "points": 25,
+          "explanation": "useEffect komponent renderidan keyin API chaqiruvlari va obunalarni bajarish uchun mo‘ljallangan."
+        },
+        {
+          "id": "q-web-2",
+          "prompt": "TypeScript’da obyekt shaklini tavsiflash uchun odatda qaysi kalit so‘z ishlatiladi?",
+          "options": [
+            "interface / type",
+            "className",
+            "module",
+            "export default"
+          ],
+          "correctIndex": 0,
+          "points": 25,
+          "explanation": "interface va type kalit so‘zlari obyekt maydonlari va tiplarini qatʼiy belgilaydi."
+        },
+        {
+          "id": "q-web-3",
+          "prompt": "CSS Grid’da 3 ta teng kenglikdagi ustun yaratish qoidasi qaysi?",
+          "options": [
+            "grid-template-columns: repeat(3, 1fr)",
+            "flex-direction: column-3",
+            "display: block-3",
+            "grid-rows: 3px"
+          ],
+          "correctIndex": 0,
+          "points": 25,
+          "explanation": "repeat(3, 1fr) mavjud kenglikni 3 ta teng qismga ajratadi."
+        },
+        {
+          "id": "q-web-4",
+          "prompt": "HTTP 401 status kodi nimani bildiradi?",
+          "options": [
+            "Muvaffaqiyatli yaratildi",
+            "Foydalanuvchi autentifikatsiyadan o‘tmagan",
+            "Server ichki xatosi",
+            "Sahifa boshqa manzilga ko‘chirildi"
+          ],
+          "correctIndex": 1,
+          "points": 25,
+          "explanation": "401 Unauthorized — so‘rov uchun haqiqiy autentifikatsiya talab qilinishini bildiradi."
+        }
+      ],
+      "createdAt": "2026-12-16T18:04:44.275Z"
+    }
+  ],
+  "testAttempts": [],
+  "projects": [
+    {
+      "id": "prj-1",
+      "studentId": "stu-2",
+      "title": "Cyber Portfolio Veb-Sahifasi",
+      "description": "HTML, CSS va JavaScript yordamida yaratilgan interaktiv zamonaviy shaxsiy portfolio loyihasi.",
+      "category": "JavaScript",
+      "imageUrl": "/src/assets/images/course_web_design_1796650444110.jpg",
+      "demoUrl": "#coding-lab-demo",
+      "htmlCode": "<div class=\"hero\"><h1>Madina · Frontend Portfolio</h1><p>CAMPUS AYTI ACADEMY talabasi</p><button id=\"btn\">Loyihani ko'rish</button><p id=\"out\"></p></div>",
+      "cssCode": "body{margin:0;min-height:100vh;display:grid;place-items:center;background:#050B18;color:#fff;font-family:sans-serif}.hero{padding:28px;border-radius:16px;border:1px solid #00E5FF;background:#071329;text-align:center}button{margin-top:12px;padding:10px 18px;border:0;border-radius:8px;background:#1677FF;color:#fff;font-weight:600;cursor:pointer}",
+      "jsCode": "document.getElementById(\"btn\").addEventListener(\"click\",()=>{document.getElementById(\"out\").textContent=\"Interactive JS muvaffaqiyatli ishladi!\"});",
+      "isPublic": true,
+      "createdAt": "2026-12-16T18:04:44.275Z",
+      "updatedAt": "2026-12-16T18:04:44.275Z"
+    },
+    {
+      "id": "prj-2",
+      "studentId": "stu-1",
+      "title": "AI Tasvir Tasniflovchi Prototip",
+      "description": "PyTorch va neyron tarmoqlar asosida tasvirlardagi obyektlarni aniqlash o'quv loyihasi.",
+      "category": "AI",
+      "imageUrl": "/src/assets/images/course_ai_engineering_1796650444366.jpg",
+      "isPublic": true,
+      "createdAt": "2026-12-16T18:04:44.275Z",
+      "updatedAt": "2026-12-16T18:04:44.275Z"
+    }
+  ],
+  "certificates": [],
+  "payments": [
+    {
+      "id": "pay-1",
+      "studentId": "stu-1",
+      "courseId": "crs-ai",
+      "amountDue": 2200000,
+      "amountPaid": 2200000,
+      "status": "To'langan",
+      "dueDate": "2026-12-16",
+      "notes": "1-oylik to‘lov to‘liq amalga oshirildi",
+      "history": [
+        {
+          "id": "tx-1",
+          "amount": 2200000,
+          "date": "2026-12-16",
+          "method": "Karta / Click / Payme",
+          "note": "Oylik to‘lov"
+        }
+      ],
+      "updatedAt": "2026-12-16T18:04:44.275Z"
+    },
+    {
+      "id": "pay-2",
+      "studentId": "stu-2",
+      "courseId": "crs-prog",
+      "amountDue": 1600000,
+      "amountPaid": 800000,
+      "status": "Qisman",
+      "dueDate": "2026-12-23",
+      "notes": "Oldindan 50% to‘lov qabul qilindi",
+      "history": [
+        {
+          "id": "tx-2",
+          "amount": 800000,
+          "date": "2026-12-16",
+          "method": "Naqd",
+          "note": "Boshlang‘ich to‘lov"
+        }
+      ],
+      "updatedAt": "2026-12-16T18:04:44.275Z"
+    }
+  ],
+  "activities": [
+    {
+      "id": "act-1",
+      "actor": "CAMPUS Tizimi",
+      "action": "Platforma maʼlumotlari yuklandi",
+      "target": "CAMPUS AYTI ACADEMY Ekotizimi",
+      "createdAt": "2026-12-16T18:04:44.275Z"
+    }
+  ],
+  "contactMessages": []
 }

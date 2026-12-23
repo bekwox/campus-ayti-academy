@@ -12,7 +12,16 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
+        injectRegister: false,
+        useCredentials: true,
+        includeAssets: [
+          'favicon-32x32.png',
+          'apple-touch-icon.png',
+          'apple-splash.png',
+          'pwa-192x192.png',
+          'pwa-512x512.png',
+          'pwa-maskable-512x512.png',
+        ],
         manifest: {
           id: '/',
           name: 'CAMPUS AYTI ACADEMY',
@@ -21,10 +30,12 @@ export default defineConfig(() => {
           theme_color: '#071329',
           background_color: '#050B18',
           display: 'standalone',
+          display_override: ['standalone', 'minimal-ui'],
           orientation: 'portrait-primary',
           start_url: '/',
           scope: '/',
           lang: 'uz',
+          categories: ['education', 'technology'],
           icons: [
             {
               src: '/pwa-192x192.png',
@@ -45,13 +56,73 @@ export default defineConfig(() => {
               purpose: 'maskable',
             },
           ],
+          shortcuts: [
+            {
+              name: 'Kurslar katalogi',
+              short_name: 'Kurslar',
+              description: "CAMPUS AYTI ACADEMY ta'lim yo'nalishlari",
+              url: '/#kurslar',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+            {
+              name: 'O‘quvchi kabineti',
+              short_name: 'O‘quvchi',
+              description: "Baholar, davomat va dars jadvali",
+              url: '/student/login',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+            {
+              name: 'O‘qituvchi kabineti',
+              short_name: 'O‘qituvchi',
+              description: "Guruhlar va o‘quvchilar boshqaruvi",
+              url: '/teacher/login',
+              icons: [{ src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' }],
+            },
+          ],
         },
         workbox: {
+          cleanupOutdatedCaches: true,
+          clientsClaim: true,
+          skipWaiting: true,
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,jpg}'],
           globIgnores: ['**/aistudio/**'],
-          navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//, /^\/assets\//],
+          navigateFallback: '/index.html',
+          navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//, /^\/assets\//, /^\/manifest\.json$/],
           runtimeCaching: [
+            {
+              urlPattern: /\/api\/(?:admin|teacher|student|auth|ai|certificates)\/.*/i,
+              handler: 'NetworkOnly',
+            },
+            {
+              urlPattern: /\/api\/public\/bootstrap$/i,
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'campus-public-bootstrap',
+                networkTimeoutSeconds: 4,
+                expiration: {
+                  maxEntries: 4,
+                  maxAgeSeconds: 60 * 60 * 24,
+                },
+                cacheableResponse: {
+                  statuses: [200],
+                },
+              },
+            },
+            {
+              urlPattern: /\/(?:assets|src\/assets)\/.*\.(?:png|jpg|jpeg|webp|svg|woff2?)$/i,
+              handler: 'StaleWhileRevalidate',
+              options: {
+                cacheName: 'campus-media-assets',
+                expiration: {
+                  maxEntries: 60,
+                  maxAgeSeconds: 60 * 60 * 24 * 30,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
               handler: 'CacheFirst',
@@ -83,7 +154,10 @@ export default defineConfig(() => {
           ],
         },
         devOptions: {
-          enabled: false,
+          enabled: true,
+          type: 'classic',
+          navigateFallback: 'index.html',
+          navigateFallbackAllowlist: [/^\/(?!api\/|uploads\/|assets\/|src\/assets\/).*/],
         },
       }),
       {
@@ -99,6 +173,11 @@ export default defineConfig(() => {
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          }
+          const webmanifest = path.resolve(distDir, 'manifest.webmanifest');
+          const manifestJson = path.resolve(distDir, 'manifest.json');
+          if (fs.existsSync(webmanifest)) {
+            fs.copyFileSync(webmanifest, manifestJson);
           }
         },
       },

@@ -58,6 +58,8 @@ interface TeacherRecord {
   bio: string;
   experienceYears: number;
   avatarUrl: string;
+  technologies?: string[];
+  status?: 'Faol' | 'Nofaol';
   assignedCourseIds?: string[];
   createdAt: string;
 }
@@ -377,7 +379,10 @@ interface CampusDatabase {
 }
 
 const IS_VERCEL = Boolean(process.env.VERCEL || process.env.VERCEL_ENV);
-const BASE_DIR = import.meta.dirname || process.cwd();
+const BASE_DIR =
+  typeof import.meta !== 'undefined' && typeof import.meta.dirname === 'string'
+    ? import.meta.dirname
+    : process.cwd();
 
 function resolveBundledDbFile(): string {
   const candidates = [
@@ -465,6 +470,47 @@ function verifySession(
 
 function generateInitialSecret(): string {
   return crypto.randomBytes(12).toString('base64url');
+}
+
+function getConfiguredAdminEnv(): { email: string | null; password: string | null } {
+  const rawEmail = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+  const rawPassword = process.env.ADMIN_PASSWORD || process.env.ADMIN_PASSCODE || '';
+  return {
+    email: rawEmail && EMAIL_REGEX.test(rawEmail) ? rawEmail : null,
+    password: rawPassword.length >= 6 ? rawPassword : null,
+  };
+}
+
+function verifyTimingSafeSecret(provided: string, expected: string): boolean {
+  const a = crypto.createHash('sha256').update(provided, 'utf8').digest();
+  const b = crypto.createHash('sha256').update(expected, 'utf8').digest();
+  return crypto.timingSafeEqual(a, b);
+}
+
+function isAdminEmailAllowed(email: string): boolean {
+  const envAdmin = getConfiguredAdminEnv();
+  if (!envAdmin.email) return true;
+  return email.trim().toLowerCase() === envAdmin.email;
+}
+
+function ensureConfiguredAdminUser(email: string): UserRecord {
+  const cleanEmail = email.trim().toLowerCase();
+  let adminUser = db.users.find((u) => u.role === 'admin');
+  if (adminUser) {
+    adminUser.email = cleanEmail;
+  } else {
+    adminUser = {
+      id: `usr-${crypto.randomUUID().slice(0, 8)}`,
+      email: cleanEmail,
+      passwordHash: hashPassword(generateInitialSecret()),
+      role: 'admin',
+      fullName: 'CAMPUS Administrator',
+      phone: db.settings.phone,
+      createdAt: new Date().toISOString(),
+    };
+    db.users.unshift(adminUser);
+  }
+  return adminUser;
 }
 
 function getClientIp(req: express.Request): string {
@@ -597,10 +643,24 @@ function createInitialDatabase(): CampusDatabase {
       email: 'sardor.karimov@campus.uz',
       phone: '+998 90 120 45 10',
       specialization: "Sun'iy intellekt va Machine Learning",
-      bio: "7 yillik tajribaga ega ML muhandis. Python, PyTorch, LLM arxitekturasi va kompyuter ko'rish tizimlari bo'yicha mentor.",
+      bio: '7 yillik tajribaga ega ML muhandis. Python, PyTorch, LLM arxitekturasi va kompyuter ko‘rish tizimlari bo‘yicha mentor.',
       experienceYears: 7,
       avatarUrl: '',
+      technologies: ['Python', 'PyTorch', 'LLM', 'Computer Vision'],
       assignedCourseIds: ['crs-ai'],
+      createdAt: now,
+    },
+    {
+      id: 'tch-ml-dev',
+      fullName: 'Javlonbek Abdullayev',
+      email: 'javlonbek.abdullayev@campus.uz',
+      phone: '+998 90 412 78 90',
+      specialization: "Sun'iy intellekt va Software Development",
+      bio: '4 yillik tajribaga ega ML muhandis. Python, JavaScript (JS), SQL, Django arxitekturasi va kompyuter ko‘rish tizimlari bo‘yicha mentor.',
+      experienceYears: 4,
+      avatarUrl: '',
+      technologies: ['Python', 'JavaScript (JS)', 'SQL', 'Django', 'Computer Vision'],
+      assignedCourseIds: ['crs-ai', 'crs-prog'],
       createdAt: now,
     },
     {
@@ -612,6 +672,7 @@ function createInitialDatabase(): CampusDatabase {
       bio: 'Senior Product Engineer va Dizayn Tizimlar meʼmori. TypeScript, React, Node.js hamda Figma dizayn tizimlari boʻyicha amaliy ustoz.',
       experienceYears: 6,
       avatarUrl: '',
+      technologies: ['TypeScript', 'React', 'Node.js', 'Figma'],
       assignedCourseIds: ['crs-prog', 'crs-graphic', 'crs-english'],
       createdAt: now,
     },
@@ -624,7 +685,21 @@ function createInitialDatabase(): CampusDatabase {
       bio: 'Mikrokontrollerlar, IoT qurilmalar, C++ va avtomatlashtirilgan robototexnika tizimlari boʻyicha tajribali muhandis.',
       experienceYears: 8,
       avatarUrl: '',
+      technologies: ['Cybersecurity', 'Android', 'Kotlin', 'C++ / IoT'],
       assignedCourseIds: ['crs-robo'],
+      createdAt: now,
+    },
+    {
+      id: 'tch-fe-ux',
+      fullName: 'Mamatisaqova Ruxshona',
+      email: 'ruhshona@campus.uz',
+      phone: '+998 90 615 24 03',
+      specialization: 'Frontend dasturchi va UX/UI dizayner',
+      bio: '3 yillik tajribaga ega mutaxassis. Frontend dasturlash, grafik dizayn va robototexnika yo‘nalishlari bo‘yicha mentor.',
+      experienceYears: 3,
+      avatarUrl: '',
+      technologies: ['Frontend', 'UX/UI Design', 'Graphic Design', 'Robotics'],
+      assignedCourseIds: ['crs-prog', 'crs-graphic', 'crs-robo'],
       createdAt: now,
     },
   ];
@@ -1311,7 +1386,7 @@ function createInitialDatabase(): CampusDatabase {
     heroBadge: 'Kelajak texnologiyalari shu yerdan boshlanadi.',
     aboutText:
       "CAMPUS AYTI ACADEMY — zamonaviy texnologiyalar va xalqaro IT ta'lim standartlarini birlashtirgan akademiya. Har bir tinglovchi amaliyotchi mentorlar rahbarligida real loyihalar yaratadi va shaxsiy AI yordamchisi ko‘magida rivojlanadi.",
-    logoUrl: '/icon.svg',
+    logoUrl: '/assets/aistudio/photo_2026-06-20_16-53-33_6fe4b33c.jpg',
     systemBanner: '',
     phone: '+998 93 263 34 56',
     phone2: '+998 93 038 25 24',
@@ -1392,8 +1467,8 @@ function loadDatabase(): CampusDatabase {
   if (!parsed.settings.address) {
     parsed.settings.address = 'IT Center Oltinko‘l, Oltinko‘l tumani, Andijon viloyati, O‘zbekiston.';
   }
-  if (!parsed.settings.logoUrl) {
-    parsed.settings.logoUrl = '/icon.svg';
+  if (!parsed.settings.logoUrl || parsed.settings.logoUrl === '/icon.svg') {
+    parsed.settings.logoUrl = '/assets/aistudio/photo_2026-06-20_16-53-33_6fe4b33c.jpg';
   }
   if (typeof parsed.settings.locationVerified !== 'boolean') {
     parsed.settings.locationVerified =
@@ -1439,6 +1514,7 @@ function persistDatabase(): Promise<void> {
   const writePromise = saveQueue
     .catch(() => {})
     .then(async () => {
+      await fsp.mkdir(DATA_DIR, { recursive: true });
       const tmp = `${DB_FILE}.tmp`;
       await fsp.writeFile(tmp, snapshot, 'utf8');
       await fsp.rename(tmp, DB_FILE);
@@ -1672,6 +1748,7 @@ function getAuthenticatedUser(req: express.Request): UserRecord | null {
   const found = db.users.find((u) => u.id === session.uid);
   if (!found || found.role !== session.role) return null;
   if ((session.tv ?? 0) !== (found.tokenVersion ?? 0)) return null;
+  if (found.role === 'admin' && !isAdminEmailAllowed(found.email)) return null;
   return found;
 }
 
@@ -1701,6 +1778,12 @@ function isStudentAccountSuspended(user: UserRecord): boolean {
   return stu?.accountStatus === 'Muzlatilgan';
 }
 
+function isTeacherAccountInactive(user: UserRecord): boolean {
+  if (user.role !== 'teacher' || !user.teacherId) return false;
+  const tch = db.teachers.find((t) => t.id === user.teacherId);
+  return !tch || tch.status === 'Nofaol';
+}
+
 function requireAuth(req: express.Request, res: express.Response, next: express.NextFunction) {
   const user = getAuthenticatedUser(req);
   if (!user) {
@@ -1709,6 +1792,10 @@ function requireAuth(req: express.Request, res: express.Response, next: express.
   }
   if (isStudentAccountSuspended(user)) {
     res.status(403).json({ error: 'Sizning talaba hisobingiz vaqtincha muzlatilgan.' });
+    return;
+  }
+  if (isTeacherAccountInactive(user)) {
+    res.status(403).json({ error: "O'qituvchi hisobingiz faol emas. Administrator bilan bog'laning." });
     return;
   }
   (req as express.Request & { authUser: UserRecord }).authUser = user;
@@ -1728,6 +1815,10 @@ function requireRole(...roles: UserRole[]) {
     }
     if (isStudentAccountSuspended(user)) {
       res.status(403).json({ error: 'Sizning talaba hisobingiz vaqtincha muzlatilgan.' });
+      return;
+    }
+    if (isTeacherAccountInactive(user)) {
+      res.status(403).json({ error: "O'qituvchi hisobingiz faol emas. Administrator bilan bog'laning." });
       return;
     }
     (req as express.Request & { authUser: UserRecord }).authUser = user;
@@ -1854,6 +1945,7 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
       bio: t.bio,
       experienceYears: t.experienceYears,
       avatarUrl: t.avatarUrl,
+      technologies: Array.isArray(t.technologies) ? t.technologies : undefined,
     }));
     const publishedNews = db.news
       .filter((n) => n.status === 'published' && (!n.scheduledFor || n.scheduledFor <= today))
@@ -2083,12 +2175,329 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
     res.status(201).json({ contactMessage: record });
   });
 
-  // Auth & Professional Demo Setup (no hardcoded privileged credentials)
+  // Auth & Professional Admin/Demo Setup (no hardcoded privileged credentials)
   app.get('/api/auth/setup-status', (_req, res) => {
-    res.json({ requiresSetup: !db.demoSetup?.initialized });
+    const envAdmin = getConfiguredAdminEnv();
+    const envManaged = Boolean(envAdmin.email && envAdmin.password);
+    res.json({
+      requiresSetup: !envManaged && !db.demoSetup?.initialized,
+      envManaged,
+      emailLockedToEnv: Boolean(envAdmin.email),
+    });
+  });
+
+  app.get('/api/auth/admin/status', (_req, res) => {
+    const envAdmin = getConfiguredAdminEnv();
+    const envManaged = Boolean(envAdmin.email && envAdmin.password);
+    res.json({
+      requiresSetup: !envManaged && !db.demoSetup?.initialized,
+      envManaged,
+      emailLockedToEnv: Boolean(envAdmin.email),
+    });
+  });
+
+  app.post('/api/auth/admin/setup', async (req, res) => {
+    const ip = getClientIp(req);
+    if (!checkRateLimit(`admin-setup:${ip}`, 10, 15 * 60 * 1000)) {
+      res.status(429).json({ error: "Juda ko'p urinish. Birozdan so'ng qayta urinib ko'ring." });
+      return;
+    }
+
+    const envAdmin = getConfiguredAdminEnv();
+    if (envAdmin.email && envAdmin.password) {
+      res.status(403).json({
+        error: "Administrator hisobi server muhiti (ENV) orqali allaqachon sozlangan. Email va parol bilan kiring.",
+      });
+      return;
+    }
+
+    if (db.demoSetup?.initialized) {
+      res.status(403).json({
+        error: "Administrator hisobi allaqachon sozlangan. Tizimga email va parol orqali kiring.",
+      });
+      return;
+    }
+
+    const { adminEmail, adminPassword, fullName } = req.body || {};
+    if (
+      typeof adminEmail !== 'string' ||
+      !EMAIL_REGEX.test(adminEmail.trim()) ||
+      typeof adminPassword !== 'string' ||
+      adminPassword.length < 8 ||
+      adminPassword.length > 128
+    ) {
+      res.status(400).json({
+        error: "To'g'ri administrator email manzili va kamida 8 belgidan iborat kuchli parol kiriting.",
+      });
+      return;
+    }
+
+    const cleanAdminEmail = adminEmail.trim().toLowerCase().slice(0, 120);
+    if (!isAdminEmailAllowed(cleanAdminEmail)) {
+      res.status(403).json({
+        error: "Faqat serverda ruxsat berilgan administrator email manzili bilan sozlash mumkin.",
+      });
+      return;
+    }
+
+    const conflictUser = db.users.find(
+      (u) => u.role !== 'admin' && u.email.toLowerCase() === cleanAdminEmail,
+    );
+    if (conflictUser) {
+      res.status(409).json({
+        error: "Ushbu email manzili boshqa foydalanuvchi hisobiga biriktirilgan.",
+      });
+      return;
+    }
+
+    const cleanFullName =
+      typeof fullName === 'string' && fullName.trim().length >= 2
+        ? fullName.trim().slice(0, 100)
+        : 'CAMPUS Administrator';
+
+    let adminUser = db.users.find((u) => u.role === 'admin');
+    if (adminUser) {
+      adminUser.email = cleanAdminEmail;
+      adminUser.passwordHash = hashPassword(adminPassword);
+      adminUser.fullName = cleanFullName;
+      adminUser.tokenVersion = (adminUser.tokenVersion ?? 0) + 1;
+    } else {
+      adminUser = {
+        id: `usr-${crypto.randomUUID().slice(0, 8)}`,
+        email: cleanAdminEmail,
+        passwordHash: hashPassword(adminPassword),
+        role: 'admin',
+        fullName: cleanFullName,
+        phone: db.settings.phone,
+        tokenVersion: 1,
+        createdAt: new Date().toISOString(),
+      };
+      db.users.unshift(adminUser);
+    }
+
+    db.demoSetup = {
+      initialized: true,
+      initializedAt: new Date().toISOString(),
+    };
+    logActivity(adminUser.fullName, 'Administrator hisobi birinchi marta xavfsiz sozlandi', adminUser.email);
+    await persistDatabase();
+
+    const token = setSessionCookie(req, res, adminUser);
+    res.status(201).json({
+      user: toSafeUser(adminUser),
+      token,
+    });
+  });
+
+  app.post('/api/auth/admin/login', async (req, res) => {
+    const ip = getClientIp(req);
+    if (!checkRateLimit(`admin-login:${ip}`, 15, 10 * 60 * 1000)) {
+      res.status(429).json({
+        error: "Juda ko'p noto'g'ri kirish urinishi. Bir necha daqiqadan so'ng qayta urinib ko'ring.",
+      });
+      return;
+    }
+
+    const { email, password } = req.body || {};
+    if (
+      typeof email !== 'string' ||
+      !EMAIL_REGEX.test(email.trim()) ||
+      typeof password !== 'string' ||
+      !password
+    ) {
+      res.status(400).json({ error: "To'g'ri administrator email manzili va parolni kiriting." });
+      return;
+    }
+
+    const cleanEmail = email.trim().toLowerCase().slice(0, 120);
+    const envAdmin = getConfiguredAdminEnv();
+
+    if (envAdmin.email && envAdmin.password) {
+      if (cleanEmail !== envAdmin.email || !verifyTimingSafeSecret(password, envAdmin.password)) {
+        res.status(401).json({ error: "Email yoki parol noto‘g‘ri!" });
+        return;
+      }
+      const adminUser = ensureConfiguredAdminUser(envAdmin.email);
+      await persistDatabase();
+      const token = setSessionCookie(req, res, adminUser);
+      res.json({ user: toSafeUser(adminUser), token });
+      return;
+    }
+
+    if (!db.demoSetup?.initialized) {
+      res.status(403).json({
+        error: "Administrator hisobi hali sozlanmagan. Avval birinchi marta administrator email va parolini yarating.",
+      });
+      return;
+    }
+
+    if (!isAdminEmailAllowed(cleanEmail)) {
+      res.status(401).json({
+        error: "Email yoki parol noto‘g‘ri!",
+      });
+      return;
+    }
+
+    const user = db.users.find((u) => u.email.toLowerCase() === cleanEmail);
+    if (!user || user.role !== 'admin' || !verifyPassword(password, user.passwordHash)) {
+      res.status(401).json({ error: "Email yoki parol noto‘g‘ri!" });
+      return;
+    }
+
+    const token = setSessionCookie(req, res, user);
+    res.json({ user: toSafeUser(user), token });
+  });
+
+  app.post('/api/auth/teacher/login', (req, res) => {
+    const ip = getClientIp(req);
+    if (!checkRateLimit(`teacher-login:${ip}`, 20, 10 * 60 * 1000)) {
+      res.status(429).json({
+        error: "Juda ko'p urinish. Bir necha daqiqadan so'ng qayta urinib ko'ring.",
+      });
+      return;
+    }
+    const { email, password } = req.body || {};
+    if (
+      typeof email !== 'string' ||
+      !EMAIL_REGEX.test(email.trim()) ||
+      typeof password !== 'string' ||
+      !password
+    ) {
+      res.status(400).json({ error: "To'g'ri email manzili va parolni kiriting." });
+      return;
+    }
+    const cleanEmail = email.trim().toLowerCase().slice(0, 120);
+    const user = db.users.find((u) => u.email.toLowerCase() === cleanEmail);
+    if (!user || !verifyPassword(password, user.passwordHash)) {
+      res.status(401).json({ error: "Email yoki parol noto‘g‘ri!" });
+      return;
+    }
+    if (user.role !== 'teacher') {
+      res.status(403).json({
+        error: "Ushbu hisob o‘qituvchi kabinetiga kirish huquqiga ega emas.",
+      });
+      return;
+    }
+    if (isTeacherAccountInactive(user)) {
+      res.status(403).json({
+        error: "O‘qituvchi hisobingiz faol emas. Administrator bilan bog‘laning.",
+      });
+      return;
+    }
+    const token = setSessionCookie(req, res, user);
+    res.json({ user: toSafeUser(user), token });
+  });
+
+  app.post('/api/auth/student/login', (req, res) => {
+    const ip = getClientIp(req);
+    if (!checkRateLimit(`student-login:${ip}`, 20, 10 * 60 * 1000)) {
+      res.status(429).json({
+        error: "Juda ko'p urinish. Bir necha daqiqadan so'ng qayta urinib ko'ring.",
+      });
+      return;
+    }
+    const { email, password } = req.body || {};
+    if (
+      typeof email !== 'string' ||
+      !EMAIL_REGEX.test(email.trim()) ||
+      typeof password !== 'string' ||
+      !password
+    ) {
+      res.status(400).json({ error: "To'g'ri email manzili va parolni kiriting." });
+      return;
+    }
+    const cleanEmail = email.trim().toLowerCase().slice(0, 120);
+    const user = db.users.find((u) => u.email.toLowerCase() === cleanEmail);
+    if (!user || !verifyPassword(password, user.passwordHash)) {
+      res.status(401).json({ error: "Email yoki parol noto‘g‘ri!" });
+      return;
+    }
+    if (user.role !== 'student') {
+      res.status(403).json({
+        error: "Ushbu hisob o‘quvchi kabinetiga kirish huquqiga ega emas.",
+      });
+      return;
+    }
+    if (isStudentAccountSuspended(user)) {
+      res.status(403).json({
+        error: "Hisobingiz vaqtincha muzlatilgan. Administrator bilan bog‘laning.",
+      });
+      return;
+    }
+    const token = setSessionCookie(req, res, user);
+    res.json({ user: toSafeUser(user), token });
+  });
+
+  app.patch('/api/auth/admin/credentials', requireRole('admin'), async (req, res) => {
+    const authUser = (req as express.Request & { authUser: UserRecord }).authUser;
+    const envAdmin = getConfiguredAdminEnv();
+    if (envAdmin.email && envAdmin.password) {
+      res.status(400).json({
+        error: "Administrator ma'lumotlari server muhiti (ENV) orqali boshqariladi. O'zgartirish uchun server sozlamalarini yangilang.",
+      });
+      return;
+    }
+
+    const { currentPassword, newEmail, newPassword, fullName } = req.body || {};
+    if (typeof currentPassword !== 'string' || !verifyPassword(currentPassword, authUser.passwordHash)) {
+      res.status(401).json({ error: "Joriy parol noto'g'ri." });
+      return;
+    }
+
+    const nextEmail =
+      typeof newEmail === 'string' && newEmail.trim().length > 0
+        ? newEmail.trim().toLowerCase().slice(0, 120)
+        : authUser.email;
+
+    if (!EMAIL_REGEX.test(nextEmail)) {
+      res.status(400).json({ error: "To'g'ri email manzilini kiriting." });
+      return;
+    }
+
+    if (!isAdminEmailAllowed(nextEmail)) {
+      res.status(403).json({
+        error: "Administrator email manzili serverda belgilangan ruxsat etilgan emailga mos bo'lishi kerak.",
+      });
+      return;
+    }
+
+    const duplicate = db.users.find(
+      (u) => u.id !== authUser.id && u.email.toLowerCase() === nextEmail,
+    );
+    if (duplicate) {
+      res.status(409).json({ error: "Bu email manzili boshqa hisobda band qilingan." });
+      return;
+    }
+
+    if (typeof newPassword === 'string' && newPassword.length > 0) {
+      if (newPassword.length < 8 || newPassword.length > 128) {
+        res.status(400).json({ error: "Yangi parol kamida 8 ta belgidan iborat bo'lishi kerak." });
+        return;
+      }
+      authUser.passwordHash = hashPassword(newPassword);
+    }
+
+    if (typeof fullName === 'string' && fullName.trim().length >= 2) {
+      authUser.fullName = fullName.trim().slice(0, 100);
+    }
+
+    authUser.email = nextEmail;
+    authUser.tokenVersion = (authUser.tokenVersion ?? 0) + 1;
+    logActivity(authUser.fullName, "Administrator kirish ma'lumotlarini yangiladi", authUser.email);
+    await persistDatabase();
+
+    const token = setSessionCookie(req, res, authUser);
+    res.json({ user: toSafeUser(authUser), token });
   });
 
   app.post('/api/auth/setup-demo', async (req, res) => {
+    const envAdmin = getConfiguredAdminEnv();
+    if (envAdmin.email && envAdmin.password) {
+      res.status(403).json({
+        error: "Administrator hisobi server muhiti orqali sozlangan.",
+      });
+      return;
+    }
     if (db.demoSetup?.initialized) {
       res.status(403).json({
         error: 'Taqdimot va boshqaruv hisobi allaqachon sozlangan. Tizimga parol orqali kiring.',
@@ -2110,6 +2519,13 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
     }
 
     const cleanAdminEmail = adminEmail.trim().toLowerCase().slice(0, 120);
+    if (!isAdminEmailAllowed(cleanAdminEmail)) {
+      res.status(403).json({
+        error: "Faqat ruxsat berilgan administrator email manzili bilan sozlash mumkin.",
+      });
+      return;
+    }
+
     let adminUser = db.users.find((u) => u.role === 'admin');
     if (adminUser) {
       adminUser.email = cleanAdminEmail;
@@ -2242,7 +2658,7 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
     res.status(201).json({ user: toSafeUser(user), token });
   });
 
-  app.post('/api/auth/login', (req, res) => {
+  app.post('/api/auth/login', async (req, res) => {
     const ip = getClientIp(req);
     if (!checkRateLimit(`login:${ip}`, 25, 10 * 60 * 1000)) {
       res.status(429).json({ error: "Juda ko'p kirish urinishi. Bir necha daqiqadan so'ng urinib ko'ring." });
@@ -2253,14 +2669,39 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
       res.status(400).json({ error: 'Email va parolni kiriting.' });
       return;
     }
-    const user = db.users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
+
+    const cleanEmail = email.trim().toLowerCase();
+    const envAdmin = getConfiguredAdminEnv();
+    if (envAdmin.email && envAdmin.password && cleanEmail === envAdmin.email) {
+      if (!verifyTimingSafeSecret(password, envAdmin.password)) {
+        res.status(401).json({ error: "Email yoki parol noto'g'ri." });
+        return;
+      }
+      const adminUser = ensureConfiguredAdminUser(envAdmin.email);
+      await persistDatabase();
+      const token = setSessionCookie(req, res, adminUser);
+      res.json({ user: toSafeUser(adminUser), token });
+      return;
+    }
+
+    const user = db.users.find((u) => u.email.toLowerCase() === cleanEmail);
     if (!user || !verifyPassword(password, user.passwordHash)) {
+      res.status(401).json({ error: "Email yoki parol noto'g'ri." });
+      return;
+    }
+    if (user.role === 'admin' && (!isAdminEmailAllowed(user.email) || (envAdmin.email && envAdmin.password))) {
       res.status(401).json({ error: "Email yoki parol noto'g'ri." });
       return;
     }
     if (isStudentAccountSuspended(user)) {
       res.status(403).json({
         error: "Hisobingiz vaqtincha muzlatilgan. Administrator bilan bog'laning.",
+      });
+      return;
+    }
+    if (isTeacherAccountInactive(user)) {
+      res.status(403).json({
+        error: "O'qituvchi hisobingiz faol emas. Administrator bilan bog'laning.",
       });
       return;
     }
@@ -2284,8 +2725,11 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
   app.get('/api/auth/me', (req, res) => {
     const cookies = parseCookies(req.headers.cookie);
     const user = getAuthenticatedUser(req);
-    if (!user || isStudentAccountSuspended(user)) {
-      if (cookies.campus_session || (user && isStudentAccountSuspended(user))) {
+    if (!user || isStudentAccountSuspended(user) || isTeacherAccountInactive(user)) {
+      if (
+        cookies.campus_session ||
+        (user && (isStudentAccountSuspended(user) || isTeacherAccountInactive(user)))
+      ) {
         const clearAttrs = isHttpsRequest(req)
           ? 'HttpOnly; Path=/; SameSite=None; Secure; Partitioned; Max-Age=0'
           : 'HttpOnly; Path=/; SameSite=Lax; Max-Age=0';
@@ -3826,6 +4270,62 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
       groups: groups.filter((g) => g.courseId === c.id).length,
     }));
 
+    const thirtyDaysAgoMs = Date.now() - 30 * 24 * 60 * 60 * 1000;
+    const newRegistrations30d =
+      students.filter((s) => new Date(s.createdAt).getTime() >= thirtyDaysAgoMs).length +
+      applications.filter((a) => new Date(a.createdAt).getTime() >= thirtyDaysAgoMs).length;
+
+    const activeTeachers = teachers.filter((t) => (t.status || 'Faol') === 'Faol').length;
+
+    const monthlyMap = new Map<
+      string,
+      { month: string; students: number; applications: number; revenuePaid: number; attendanceTotal: number; attendancePresent: number }
+    >();
+    const touchMonth = (ym: string) => {
+      if (!/^\d{4}-\d{2}$/.test(ym)) return null;
+      let item = monthlyMap.get(ym);
+      if (!item) {
+        item = {
+          month: ym,
+          students: 0,
+          applications: 0,
+          revenuePaid: 0,
+          attendanceTotal: 0,
+          attendancePresent: 0,
+        };
+        monthlyMap.set(ym, item);
+      }
+      return item;
+    };
+
+    for (const stu of students) {
+      const m = touchMonth(String(stu.createdAt || '').slice(0, 7));
+      if (m) m.students += 1;
+    }
+    for (const appItem of applications) {
+      const m = touchMonth(String(appItem.createdAt || '').slice(0, 7));
+      if (m) m.applications += 1;
+    }
+    for (const pay of payments) {
+      for (const tx of pay.history || []) {
+        const m = touchMonth(String(tx.date || '').slice(0, 7));
+        if (m) m.revenuePaid += Number(tx.amount) || 0;
+      }
+    }
+    for (const att of attendance) {
+      const m = touchMonth(String(att.date || '').slice(0, 7));
+      if (m) {
+        m.attendanceTotal += 1;
+        if (att.status === 'Kelgan' || att.status === 'Kechikkan') {
+          m.attendancePresent += 1;
+        }
+      }
+    }
+
+    const monthlySummary = Array.from(monthlyMap.values())
+      .sort((a, b) => a.month.localeCompare(b.month))
+      .slice(-12);
+
     res.json({
       students,
       teachers,
@@ -3850,8 +4350,10 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
       analytics: {
         totalStudents: students.length,
         totalTeachers: teachers.length,
+        activeTeachers,
         totalCourses: courses.filter((c) => c.isActive).length,
         totalGroups: groups.length,
+        newRegistrations30d,
         pendingApplications: applications.filter(
           (a) => a.status === 'Kutilmoqda' || a.status === "Ko'rib chiqilmoqda",
         ).length,
@@ -3865,6 +4367,7 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
         certificatesCount: certificates.filter((c) => c.status === 'Faol').length,
         projectsCount: projects.length,
         courseDistribution,
+        monthlySummary,
       },
     });
   });
@@ -3872,7 +4375,7 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
   // Admin Students CRUD + Activate/Suspend + Password Reset
   app.post('/api/admin/students', requireRole('admin'), async (req, res) => {
     const authUser = (req as express.Request & { authUser: UserRecord }).authUser;
-    const { fullName, email, phone, birthDate, courseId, groupId, password } = req.body || {};
+    const { fullName, email, phone, birthDate, courseId, groupId, password, avatarUrl, status } = req.body || {};
     if (!fullName || !email || !courseId || !groupId) {
       res.status(400).json({ error: 'Ism, email, kurs va guruh majburiy.' });
       return;
@@ -3897,6 +4400,7 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
     const now = new Date().toISOString();
     const id = `stu-${crypto.randomUUID().slice(0, 8)}`;
     const code = `CMP-2026-${String(db.students.length + 1).padStart(3, '0')}`;
+    const safeAvatar = typeof avatarUrl === 'string' ? sanitizeSafeUrl(avatarUrl, '') : '';
     const student: StudentRecord = {
       id,
       studentCode: code,
@@ -3906,9 +4410,9 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
       birthDate: String(birthDate || '2004-01-01').slice(0, 20),
       courseId,
       groupId,
-      avatarUrl: '',
+      avatarUrl: safeAvatar,
       progressPercent: 0,
-      status: 'Faol',
+      status: status === 'Bitirgan' || status === "Ta'tilda" ? status : 'Faol',
       accountStatus: 'Faol',
       createdAt: now,
     };
@@ -3922,6 +4426,7 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
       role: 'student',
       fullName: student.fullName,
       phone: student.phone,
+      avatarUrl: safeAvatar || undefined,
       studentId: student.id,
       createdAt: now,
     });
@@ -3943,16 +4448,18 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
       birthDate,
       courseId,
       groupId,
+      avatarUrl,
       progressPercent,
       status,
       accountStatus,
     } = req.body || {};
     if (typeof fullName === 'string' && fullName.trim()) student.fullName = fullName.trim().slice(0, 120);
     if (typeof phone === 'string') student.phone = phone.trim().slice(0, 40);
-    if (typeof birthDate === 'string') student.birthDate = birthDate.slice(0, 20);
+    if (typeof birthDate === 'string' && birthDate.trim()) student.birthDate = birthDate.trim().slice(0, 20);
     if (typeof courseId === 'string' && db.courses.some((c) => c.id === courseId)) student.courseId = courseId;
     if (typeof groupId === 'string' && db.groups.some((g) => g.id === groupId)) student.groupId = groupId;
-    if (typeof progressPercent === 'number') {
+    if (typeof avatarUrl === 'string') student.avatarUrl = sanitizeSafeUrl(avatarUrl, '');
+    if (typeof progressPercent === 'number' && Number.isFinite(progressPercent)) {
       student.progressPercent = Math.max(0, Math.min(100, Math.round(progressPercent)));
     }
     if (status === 'Faol' || status === 'Bitirgan' || status === "Ta'tilda") student.status = status;
@@ -3964,6 +4471,7 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
     if (linkedUser) {
       linkedUser.fullName = student.fullName;
       linkedUser.phone = student.phone;
+      linkedUser.avatarUrl = student.avatarUrl || undefined;
     }
     logActivity(authUser.fullName, 'Talaba maʼlumotlarini yangiladi', student.fullName);
     await persistDatabase();
@@ -3996,6 +4504,7 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
       return;
     }
     const [removed] = db.students.splice(idx, 1);
+    const removedUserIds = new Set(db.users.filter((u) => u.studentId === removed.id).map((u) => u.id));
     db.users = db.users.filter((u) => u.studentId !== removed.id);
     db.grades = db.grades.filter((g) => g.studentId !== removed.id);
     db.attendance = db.attendance.filter((a) => a.studentId !== removed.id);
@@ -4003,6 +4512,8 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
     db.testAttempts = (db.testAttempts || []).filter((t) => t.studentId !== removed.id);
     db.projects = db.projects.filter((p) => p.studentId !== removed.id);
     db.payments = db.payments.filter((p) => p.studentId !== removed.id);
+    db.certificates = db.certificates.filter((c) => c.studentId !== removed.id);
+    db.notifications = db.notifications.filter((n) => !n.targetUserId || !removedUserIds.has(n.targetUserId));
     logActivity(authUser.fullName, "Talabani o'chirdi", removed.fullName);
     await persistDatabase();
     res.json({ ok: true });
@@ -4011,8 +4522,19 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
   // Admin Teachers CRUD
   app.post('/api/admin/teachers', requireRole('admin'), async (req, res) => {
     const authUser = (req as express.Request & { authUser: UserRecord }).authUser;
-    const { fullName, email, phone, specialization, bio, experienceYears, password, assignedCourseIds } =
-      req.body || {};
+    const {
+      fullName,
+      email,
+      phone,
+      specialization,
+      bio,
+      experienceYears,
+      password,
+      assignedCourseIds,
+      avatarUrl,
+      technologies,
+      status,
+    } = req.body || {};
     if (!fullName || !email || !specialization) {
       res.status(400).json({ error: "Ism, email va mutaxassislik majburiy." });
       return;
@@ -4030,7 +4552,25 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
       return;
     }
 
+    const validCourseIds = Array.isArray(assignedCourseIds)
+      ? Array.from(
+          new Set(
+            assignedCourseIds
+              .filter((cid): cid is string => typeof cid === 'string')
+              .filter((cid) => db.courses.some((c) => c.id === cid)),
+          ),
+        )
+      : [];
+    const validTechnologies = Array.isArray(technologies)
+      ? technologies
+          .filter((item): item is string => typeof item === 'string')
+          .map((item) => item.trim().slice(0, 40))
+          .filter(Boolean)
+          .slice(0, 10)
+      : undefined;
+
     const now = new Date().toISOString();
+    const safeAvatar = typeof avatarUrl === 'string' ? sanitizeSafeUrl(avatarUrl, '') : '';
     const teacher: TeacherRecord = {
       id: `tch-${crypto.randomUUID().slice(0, 8)}`,
       fullName: String(fullName).trim().slice(0, 120),
@@ -4039,8 +4579,10 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
       specialization: String(specialization).trim().slice(0, 120),
       bio: String(bio || '').trim().slice(0, 500),
       experienceYears: Math.max(0, Number(experienceYears || 1)),
-      avatarUrl: '',
-      assignedCourseIds: Array.isArray(assignedCourseIds) ? assignedCourseIds : [],
+      avatarUrl: safeAvatar,
+      technologies: validTechnologies,
+      status: status === 'Nofaol' ? 'Nofaol' : 'Faol',
+      assignedCourseIds: validCourseIds,
       createdAt: now,
     };
     db.teachers.unshift(teacher);
@@ -4053,6 +4595,7 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
       role: 'teacher',
       fullName: teacher.fullName,
       phone: teacher.phone,
+      avatarUrl: safeAvatar || undefined,
       teacherId: teacher.id,
       createdAt: now,
     });
@@ -4068,18 +4611,50 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
       res.status(404).json({ error: "O'qituvchi topilmadi." });
       return;
     }
-    const { fullName, phone, specialization, bio, experienceYears, assignedCourseIds } = req.body || {};
+    const {
+      fullName,
+      phone,
+      specialization,
+      bio,
+      experienceYears,
+      assignedCourseIds,
+      avatarUrl,
+      technologies,
+      status,
+    } = req.body || {};
     if (typeof fullName === 'string' && fullName.trim()) teacher.fullName = fullName.trim().slice(0, 120);
     if (typeof phone === 'string') teacher.phone = phone.trim().slice(0, 40);
-    if (typeof specialization === 'string') teacher.specialization = specialization.trim().slice(0, 120);
+    if (typeof specialization === 'string' && specialization.trim()) {
+      teacher.specialization = specialization.trim().slice(0, 120);
+    }
     if (typeof bio === 'string') teacher.bio = bio.trim().slice(0, 500);
-    if (typeof experienceYears === 'number') teacher.experienceYears = Math.max(0, experienceYears);
-    if (Array.isArray(assignedCourseIds)) teacher.assignedCourseIds = assignedCourseIds;
+    if (typeof experienceYears === 'number' && Number.isFinite(experienceYears)) {
+      teacher.experienceYears = Math.max(0, experienceYears);
+    }
+    if (typeof avatarUrl === 'string') teacher.avatarUrl = sanitizeSafeUrl(avatarUrl, '');
+    if (Array.isArray(technologies)) {
+      teacher.technologies = technologies
+        .filter((item): item is string => typeof item === 'string')
+        .map((item) => item.trim().slice(0, 40))
+        .filter(Boolean)
+        .slice(0, 10);
+    }
+    if (status === 'Faol' || status === 'Nofaol') teacher.status = status;
+    if (Array.isArray(assignedCourseIds)) {
+      teacher.assignedCourseIds = Array.from(
+        new Set(
+          assignedCourseIds
+            .filter((cid): cid is string => typeof cid === 'string')
+            .filter((cid) => db.courses.some((c) => c.id === cid)),
+        ),
+      );
+    }
 
     const linkedUser = db.users.find((u) => u.teacherId === teacher.id);
     if (linkedUser) {
       linkedUser.fullName = teacher.fullName;
       linkedUser.phone = teacher.phone;
+      linkedUser.avatarUrl = teacher.avatarUrl || undefined;
     }
     logActivity(authUser.fullName, "O'qituvchi maʼlumotlarini yangiladi", teacher.fullName);
     await persistDatabase();
@@ -4239,6 +4814,7 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
   });
 
   app.put('/api/admin/groups/:id', requireRole('admin'), async (req, res) => {
+    const authUser = (req as express.Request & { authUser: UserRecord }).authUser;
     const group = db.groups.find((g) => g.id === req.params.id);
     if (!group) {
       res.status(404).json({ error: 'Guruh topilmadi.' });
@@ -4252,6 +4828,7 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
     if (typeof room === 'string') group.room = room.slice(0, 60);
     if (typeof capacity === 'number') group.capacity = Math.max(1, capacity);
     if (status === 'Faol' || status === 'Yakunlangan' || status === 'Rejada') group.status = status;
+    logActivity(authUser.fullName, 'Guruh maʼlumotlarini yangiladi', group.name);
     await persistDatabase();
     res.json({ group });
   });
@@ -4327,6 +4904,81 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
     db.schedules = db.schedules.filter((s) => s.id !== req.params.id);
     await persistDatabase();
     res.json({ ok: true });
+  });
+
+  // Admin Attendance Monitoring & Corrections
+  app.post('/api/admin/attendance', requireRole('admin'), async (req, res) => {
+    const authUser = (req as express.Request & { authUser: UserRecord }).authUser;
+    const { studentId, groupId, date, status, note } = req.body || {};
+    const student = db.students.find((s) => s.id === studentId);
+    const targetGroupId = typeof groupId === 'string' && groupId ? groupId : student?.groupId;
+    const group = db.groups.find((g) => g.id === targetGroupId);
+    if (!student || !group) {
+      res.status(404).json({ error: 'Talaba yoki guruh topilmadi.' });
+      return;
+    }
+    const validStatus: AttendanceRecord['status'][] = ['Kelgan', 'Kelmagan', 'Kechikkan'];
+    if (!validStatus.includes(status)) {
+      res.status(400).json({ error: "Davomat holati noto'g'ri." });
+      return;
+    }
+    const attDate = String(date || new Date().toISOString().slice(0, 10)).slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(attDate)) {
+      res.status(400).json({ error: "Sana YYYY-MM-DD formatida bo'lishi kerak." });
+      return;
+    }
+    const existing = db.attendance.find(
+      (a) => a.studentId === student.id && a.groupId === group.id && a.date === attDate,
+    );
+    if (existing) {
+      existing.status = status;
+      existing.note = String(note || '').trim().slice(0, 200);
+      existing.recordedBy = authUser.id;
+      logActivity(authUser.fullName, `Davomatni yangiladi (${status})`, `${student.fullName} · ${attDate}`);
+      await persistDatabase();
+      res.json({ attendance: existing });
+      return;
+    }
+    const record: AttendanceRecord = {
+      id: `att-${crypto.randomUUID().slice(0, 8)}`,
+      studentId: student.id,
+      groupId: group.id,
+      date: attDate,
+      status,
+      note: String(note || '').trim().slice(0, 200),
+      recordedBy: authUser.id,
+    };
+    db.attendance.unshift(record);
+    logActivity(authUser.fullName, `Davomat belgiladi (${status})`, `${student.fullName} · ${attDate}`);
+    await persistDatabase();
+    res.status(201).json({ attendance: record });
+  });
+
+  app.put('/api/admin/attendance/:id', requireRole('admin'), async (req, res) => {
+    const authUser = (req as express.Request & { authUser: UserRecord }).authUser;
+    const record = db.attendance.find((a) => a.id === req.params.id);
+    if (!record) {
+      res.status(404).json({ error: 'Davomat yozuvi topilmadi.' });
+      return;
+    }
+    const { status, note, date } = req.body || {};
+    const validStatus: AttendanceRecord['status'][] = ['Kelgan', 'Kelmagan', 'Kechikkan'];
+    if (status !== undefined) {
+      if (!validStatus.includes(status)) {
+        res.status(400).json({ error: "Davomat holati noto'g'ri." });
+        return;
+      }
+      record.status = status;
+    }
+    if (typeof note === 'string') record.note = note.trim().slice(0, 200);
+    if (typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date.slice(0, 10))) {
+      record.date = date.slice(0, 10);
+    }
+    record.recordedBy = authUser.id;
+    const stu = db.students.find((s) => s.id === record.studentId);
+    logActivity(authUser.fullName, `Davomat yozuvini tahrirladi (${record.status})`, stu?.fullName || record.date);
+    await persistDatabase();
+    res.json({ attendance: record });
   });
 
   // Admin Certificates (only Admin can approve & issue certificates)
@@ -4611,6 +5263,7 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
   });
 
   app.put('/api/admin/news/:id', requireRole('admin'), async (req, res) => {
+    const authUser = (req as express.Request & { authUser: UserRecord }).authUser;
     const article = db.news.find((n) => n.id === req.params.id);
     if (!article) {
       res.status(404).json({ error: 'Yangilik topilmadi.' });
@@ -4630,25 +5283,41 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
     if (typeof category === 'string') article.category = category.trim().slice(0, 60);
     if (status === 'draft' || status === 'published') article.status = status;
     article.updatedAt = new Date().toISOString();
+    logActivity(
+      authUser.fullName,
+      article.status === 'published' ? 'Yangilikni chop etdi / yangiladi' : 'Yangilikni qoralamaga oldi',
+      article.title,
+    );
     await persistDatabase();
     res.json({ article });
   });
 
   app.delete('/api/admin/news/:id', requireRole('admin'), async (req, res) => {
+    const authUser = (req as express.Request & { authUser: UserRecord }).authUser;
+    const target = db.news.find((n) => n.id === req.params.id);
+    if (!target) {
+      res.status(404).json({ error: 'Yangilik topilmadi.' });
+      return;
+    }
     db.news = db.news.filter((n) => n.id !== req.params.id);
+    logActivity(authUser.fullName, "Yangilikni o'chirdi", target.title);
     await persistDatabase();
     res.json({ ok: true });
   });
 
   // Admin Settings
   app.put('/api/admin/settings', requireRole('admin'), async (req, res) => {
+    const authUser = (req as express.Request & { authUser: UserRecord }).authUser;
     const body = req.body || {};
     if (typeof body.heroTitle === 'string') db.settings.heroTitle = body.heroTitle.trim().slice(0, 200);
     if (typeof body.heroSubtitle === 'string') db.settings.heroSubtitle = body.heroSubtitle.trim().slice(0, 500);
     if (typeof body.heroBadge === 'string') db.settings.heroBadge = body.heroBadge.trim().slice(0, 120);
     if (typeof body.aboutText === 'string') db.settings.aboutText = body.aboutText.trim().slice(0, 800);
     if (typeof body.logoUrl === 'string') {
-      db.settings.logoUrl = sanitizeSafeUrl(body.logoUrl, '/icon.svg');
+      db.settings.logoUrl = sanitizeSafeUrl(
+        body.logoUrl,
+        '/assets/aistudio/photo_2026-06-20_16-53-33_6fe4b33c.jpg',
+      );
     }
     if (typeof body.systemBanner === 'string') db.settings.systemBanner = body.systemBanner.trim().slice(0, 240);
     if (typeof body.phone === 'string') db.settings.phone = body.phone.trim().slice(0, 60);
@@ -4684,12 +5353,14 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
     } else {
       db.settings.locationVerified = false;
     }
+    logActivity(authUser.fullName, 'Akademiya sozlamalarini yangiladi', 'Bosh sahifa / Aloqa / Xarita');
     await persistDatabase();
     res.json({ settings: db.settings });
   });
 
   // Admin Broadcast Notification
   app.post('/api/admin/notifications', requireRole('admin'), async (req, res) => {
+    const authUser = (req as express.Request & { authUser: UserRecord }).authUser;
     const { targetRole, title, message, type } = req.body || {};
     if (!title || !message) {
       res.status(400).json({ error: 'Sarlavha va xabar majburiy.' });
@@ -4701,6 +5372,8 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
         targetRole === 'student' || targetRole === 'teacher' || targetRole === 'admin'
           ? targetRole
           : 'all',
+      senderUserId: authUser.id,
+      senderName: authUser.fullName,
       title: String(title).trim().slice(0, 140),
       message: String(message).trim().slice(0, 500),
       type: type === 'success' || type === 'warning' ? type : 'info',
@@ -4708,6 +5381,7 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
       createdAt: new Date().toISOString(),
     };
     db.notifications.unshift(item);
+    logActivity(authUser.fullName, `E'lon yubordi (${item.targetRole})`, item.title);
     await persistDatabase();
     res.status(201).json({ notification: item });
   });
@@ -4735,6 +5409,28 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
   app.use('/api', (_req, res) => {
     res.status(404).json({ error: 'API endpoint topilmadi.' });
   });
+
+  app.use(
+    (err: unknown, req: express.Request, res: express.Response, _next: express.NextFunction) => {
+      if (res.headersSent) return;
+      const status =
+        typeof (err as { status?: unknown })?.status === 'number'
+          ? (err as { status: number }).status
+          : 500;
+      if (status === 413) {
+        res.status(413).json({ error: "Yuborilgan ma'lumot hajmi juda katta." });
+        return;
+      }
+      if (status === 400 && err instanceof SyntaxError) {
+        res.status(400).json({ error: "Noto'g'ri JSON so'rov yuborildi." });
+        return;
+      }
+      console.error('Unhandled Express error:', req.method, req.path, err);
+      res.status(status >= 400 && status < 600 ? status : 500).json({
+        error: 'Serverda kutilmagan xatolik yuz berdi.',
+      });
+    },
+  );
 
   // Vite / Static serving (skipped in Vercel serverless mode; handled by Vercel CDN + rewrites)
   if (options.serveStatic !== false && !IS_VERCEL) {
@@ -4776,8 +5472,8 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
         }
         next();
       });
-      app.get(['/sw.js', '/dev-sw.js', '/manifest.webmanifest'], (_req, res) => {
-        res.status(404).end();
+      app.get('/manifest.json', (_req, res) => {
+        res.redirect(307, '/manifest.webmanifest');
       });
       const { createServer: createViteServer } = await import('vite');
       const vite = await createViteServer({

@@ -4,15 +4,41 @@ import { registerSW } from 'virtual:pwa-register';
 import App from './App.tsx';
 import './index.css';
 
-if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-  if (import.meta.env.PROD) {
-    registerSW({ immediate: true });
-  } else {
-    navigator.serviceWorker.getRegistrations().then((registrations) => {
-      for (const reg of registrations) {
-        reg.unregister().catch(() => {});
-      }
-    }).catch(() => {});
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+}
+
+declare global {
+  interface Window {
+    __campusDeferredInstallPrompt?: BeforeInstallPromptEvent | null;
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('beforeinstallprompt', (event) => {
+    event.preventDefault();
+    window.__campusDeferredInstallPrompt = event as BeforeInstallPromptEvent;
+    window.dispatchEvent(new Event('campus-pwa-install-available'));
+  });
+
+  window.addEventListener('appinstalled', () => {
+    window.__campusDeferredInstallPrompt = null;
+    window.dispatchEvent(new Event('campus-pwa-installed'));
+  });
+
+  if ('serviceWorker' in navigator) {
+    registerSW({
+      immediate: true,
+      onRegisteredSW(_swUrl, registration) {
+        if (registration) {
+          window.dispatchEvent(new Event('campus-pwa-sw-ready'));
+        }
+      },
+      onRegisterError(error) {
+        console.warn('PWA service worker registration failed:', error);
+      },
+    });
   }
 }
 

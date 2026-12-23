@@ -21,6 +21,7 @@ interface AuthModalProps {
   courses: Course[];
   onClose: () => void;
   onAuthenticated: (user: AuthUser) => void;
+  onOpenPortal?: (portal: 'admin' | 'teacher' | 'student') => void;
 }
 
 type AuthMode = 'login' | 'register' | 'setup' | 'forgot' | 'reset';
@@ -30,6 +31,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   courses,
   onClose,
   onAuthenticated,
+  onOpenPortal,
 }) => {
   const [mode, setMode] = useState<AuthMode>('login');
   const [requiresSetup, setRequiresSetup] = useState(false);
@@ -378,6 +380,35 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <LogIn className="h-4 w-4" />
               {loading ? 'Tekshirilmoqda...' : 'Tizimga kirish'}
             </button>
+
+            {onOpenPortal && (
+              <div className="border-t border-slate-200 dark:border-[#1677FF]/25 pt-3.5">
+                <p className="mb-2 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  Maxsus portal sahifasi orqali kirish:
+                </p>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(
+                    [
+                      { id: 'admin', label: 'Admin' },
+                      { id: 'teacher', label: 'O‘qituvchi' },
+                      { id: 'student', label: 'O‘quvchi' },
+                    ] as const
+                  ).map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        onOpenPortal(p.id);
+                      }}
+                      className="rounded-lg border border-slate-200 dark:border-[#1677FF]/35 bg-slate-50 dark:bg-[#050B18] py-1.5 text-[11px] font-semibold text-slate-700 dark:text-[#00E5FF] hover:border-[#00E5FF] transition-colors"
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {requiresSetup && (
               <div className="border-t border-slate-200 dark:border-[#1677FF]/25 pt-4">

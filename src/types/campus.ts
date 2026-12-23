@@ -35,11 +35,13 @@ export interface PublicTeacher {
   bio: string;
   experienceYears: number;
   avatarUrl: string;
+  technologies?: string[];
 }
 
 export interface Teacher extends PublicTeacher {
   email: string;
   phone: string;
+  status?: 'Faol' | 'Nofaol';
   assignedCourseIds?: string[];
   createdAt: string;
 }
