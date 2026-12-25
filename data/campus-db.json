@@ -11,26 +11,6 @@
       "createdAt": "2026-12-07T13:43:54.930Z"
     },
     {
-      "id": "usr-tch-ai",
-      "email": "sardor.karimov@campus.uz",
-      "passwordHash": "bdec7effd49ebdfba0dcf456a3c3ae44:0c7c8582ffcc4b84e76dbd86c4e8b59c41c2a25121e0221329b0911901492eb4350a59ca5abd3d149078e400ffde586d451a1d0412bd713bc0bcd91ccb4117c7",
-      "role": "teacher",
-      "fullName": "Sardorbek Karimov",
-      "phone": "+998 90 120 45 10",
-      "teacherId": "tch-ai",
-      "createdAt": "2026-12-07T13:43:54.930Z"
-    },
-    {
-      "id": "usr-tch-web",
-      "email": "dilnoza.rahimova@campus.uz",
-      "passwordHash": "fde673de9d7d4044a100398da0092d97:c45dacc4eeed9c82b932d840462aec12a6d2bc85e1ac82a80b182b625ea6530dcca6937f3607a7cb25552d33a715e40b2b03d94277348273351e6d998d32a35f",
-      "role": "teacher",
-      "fullName": "Dilnoza Rahimova",
-      "phone": "+998 90 340 88 21",
-      "teacherId": "tch-web",
-      "createdAt": "2026-12-07T13:43:54.930Z"
-    },
-    {
       "id": "usr-stu-1",
       "email": "azizbek@campus.uz",
       "passwordHash": "b6fcf58e1963fd3d5569fb5ea78e7167:d80d3fb0d7e0ca5bd24e39a98dd35d5dae22cb07b005570f25cd599c969e81296a3b85cfb7c9858dbba81bd0cc8b408ff628a50e2fe706e995229c543b853701",
@@ -71,7 +51,7 @@
       "category": "Dasturlash",
       "level": "Boshlang'ich",
       "duration": "7 oy",
-      "priceLabel": "1 600 000 so'm / oy",
+      "priceLabel": "350 000 so'm / oy",
       "description": "Algoritmlar, web sayt yaratish, Python va JavaScript/TypeScript tillarida zamonaviy veb hamda backend tizimlarni noldan professional darajagacha o'rganish.",
       "curriculum": [
         "HTML5, CSS3, Tailwind CSS va moslashuvchan web sayt yaratish",
@@ -84,7 +64,7 @@
         "Texnik suhbat va real jamoaviy loyihalarga tayyor portfolio",
         "Dasturlash mantig‘i va toza kod arxitekturasi ko‘nikmalari"
       ],
-      "teacherId": "tch-web",
+      "teacherId": "tch-ml-dev",
       "imageUrl": "/src/assets/images/hero_campus_academy_1796650444502.jpg",
       "isActive": true,
       "createdAt": "2026-12-07T14:06:24.471Z"
@@ -96,7 +76,7 @@
       "category": "Muhandislik",
       "level": "Boshlang'ich",
       "duration": "6 oy",
-      "priceLabel": "1 700 000 so'm / oy",
+      "priceLabel": "350 000 so'm / oy",
       "description": "Elektronika asoslari, mikrokontrollerlar (Arduino, ESP32), sensorlar va aqlli avtomatlashtirilgan robototexnika qurilmalarini loyihalash hamda dasturlash.",
       "curriculum": [
         "Elektr zanjirlari, sxemotexnika va payvandlash asoslari",
@@ -109,7 +89,7 @@
         "Mikrokontrollerlar uchun C++ kod yozish va sozlash",
         "Respublika va xalqaro robototexnika musobaqalariga tayyorgarlik"
       ],
-      "teacherId": "tch-sec",
+      "teacherId": "tch-fe-ux",
       "imageUrl": "/src/assets/images/course_cybersecurity_1796650444749.jpg",
       "isActive": true,
       "createdAt": "2026-12-07T14:06:24.471Z"
@@ -121,7 +101,7 @@
       "category": "Sun'iy intellekt",
       "level": "Professional",
       "duration": "8 oy",
-      "priceLabel": "2 200 000 so'm / oy",
+      "priceLabel": "350 000 so'm / oy",
       "description": "Python ma'lumotlar tahlili, Machine Learning, chuqur neyron tarmoqlar va zamonaviy katta til modellari (LLM) asosida intellektual tizimlar yaratish.",
       "curriculum": [
         "Python, NumPy, Pandas va maʼlumotlarni vizuallashtirish",
@@ -134,7 +114,7 @@
         "Zamonaviy AI API va agentlarni biznes tizimlariga integratsiya qilish",
         "Portfolio uchun 4 ta amaliy sunʼiy intellekt loyihasi"
       ],
-      "teacherId": "tch-ai",
+      "teacherId": "tch-ml-dev",
       "imageUrl": "/src/assets/images/course_ai_engineering_1796650444366.jpg",
       "isActive": true,
       "createdAt": "2026-12-07T14:06:24.471Z"
@@ -146,7 +126,7 @@
       "category": "Dizayn",
       "level": "Boshlang'ich",
       "duration": "5 oy",
-      "priceLabel": "1 500 000 so'm / oy",
+      "priceLabel": "350 000 so'm / oy",
       "description": "Adobe Photoshop, Illustrator, CorelDRAW va Figma dasturlarida brending, logotip, SMM dizayn, poligrafiya hamda zamonaviy web dizayn yaratish.",
       "curriculum": [
         "Kompozitsiya, rang nazariyasi, tipografika va vizual iyerarxiya",
@@ -159,7 +139,7 @@
         "Reklama bannerlari, qadoq va ijtimoiy tarmoq dizaynlari tayyorlash",
         "Behance va frilans birjalarida tayyor professional portfolio"
       ],
-      "teacherId": "tch-web",
+      "teacherId": "tch-fe-ux",
       "imageUrl": "/src/assets/images/course_web_design_1796650444110.jpg",
       "isActive": true,
       "createdAt": "2026-12-07T14:06:24.471Z"
@@ -171,7 +151,7 @@
       "category": "Tillar",
       "level": "Boshlang'ich",
       "duration": "6 oy",
-      "priceLabel": "1 200 000 so'm / oy",
+      "priceLabel": "350 000 so'm / oy",
       "description": "IT sohasida erkin muloqot, texnik hujjatlarni o‘qish, suhbatlardan o‘tish va tezlashtirilgan Speaking, Grammar hamda Listening ko‘nikmalarini rivojlantirish.",
       "curriculum": [
         "Tezkor grammatika va kundalik muloqot (General English)",
@@ -184,30 +164,13 @@
         "Xalqaro IT kompaniyalarda suhbatdan muvaffaqiyatli o‘tish",
         "Yuqori darajadagi tinglab tushunish va yozma muloqot mahorati"
       ],
-      "teacherId": "tch-web",
+      "teacherId": "tch-fe-ux",
       "imageUrl": "/src/assets/images/news_tech_summit_1796650444856.jpg",
       "isActive": true,
       "createdAt": "2026-12-07T14:06:24.471Z"
     }
   ],
   "teachers": [
-    {
-      "id": "tch-ai",
-      "fullName": "Sardorbek Karimov",
-      "email": "sardor.karimov@campus.uz",
-      "phone": "+998 90 120 45 10",
-      "specialization": "Sun'iy intellekt va Machine Learning",
-      "bio": "7 yillik tajribaga ega ML muhandis. Python, PyTorch, LLM arxitekturasi va kompyuter ko‘rish tizimlari bo‘yicha mentor.",
-      "experienceYears": 7,
-      "avatarUrl": "",
-      "createdAt": "2026-12-07T13:43:54.930Z",
-      "technologies": [
-        "Python",
-        "PyTorch",
-        "LLM",
-        "Computer Vision"
-      ]
-    },
     {
       "id": "tch-ml-dev",
       "fullName": "Javlonbek Abdullayev",
@@ -232,40 +195,6 @@
       "createdAt": "2026-12-10T16:37:48.526Z"
     },
     {
-      "id": "tch-web",
-      "fullName": "Dilnoza Rahimova",
-      "email": "dilnoza.rahimova@campus.uz",
-      "phone": "+998 90 340 88 21",
-      "specialization": "Full-Stack Web va UI/UX Dizayn",
-      "bio": "Senior Product Engineer va Dizayn Tizimlar meʼmori. TypeScript, React, Node.js hamda Figma dizayn tizimlari boʻyicha amaliy ustoz.",
-      "experienceYears": 6,
-      "avatarUrl": "",
-      "createdAt": "2026-12-07T13:43:54.930Z",
-      "technologies": [
-        "TypeScript",
-        "React",
-        "Node.js",
-        "Figma"
-      ]
-    },
-    {
-      "id": "tch-sec",
-      "fullName": "Jasurbek Tursunov",
-      "email": "jasur.tursunov@campus.uz",
-      "phone": "+998 91 550 19 04",
-      "specialization": "Kiberxavfsizlik va Android Engineering",
-      "bio": "Sertifikatlangan axborot xavfsizligi mutaxassisi va Kotlin/Android arxitektori. Tarmoq himoyasi va mobil ilovalar xavfsizligi boʻyicha mentor.",
-      "experienceYears": 8,
-      "avatarUrl": "",
-      "createdAt": "2026-12-07T13:43:54.930Z",
-      "technologies": [
-        "Cybersecurity",
-        "Android",
-        "Kotlin",
-        "Network Security"
-      ]
-    },
-    {
       "id": "tch-fe-ux",
       "fullName": "Mamatisaqova Ruxshona",
       "email": "ruhshona@campus.uz",
@@ -284,7 +213,8 @@
       "assignedCourseIds": [
         "crs-prog",
         "crs-graphic",
-        "crs-robo"
+        "crs-robo",
+        "crs-english"
       ],
       "createdAt": "2026-12-10T17:26:23.004Z"
     }
@@ -294,7 +224,7 @@
       "id": "grp-ai-101",
       "name": "AI-2026-A",
       "courseId": "crs-ai",
-      "teacherId": "tch-ai",
+      "teacherId": "tch-ml-dev",
       "scheduleSummary": "Du / Chor / Ju · 18:30–20:30",
       "room": "A-301 Laboratoriya",
       "startDate": "2026-12-07",
@@ -306,7 +236,7 @@
       "id": "grp-web-102",
       "name": "WEB-2026-B",
       "courseId": "crs-prog",
-      "teacherId": "tch-web",
+      "teacherId": "tch-fe-ux",
       "scheduleSummary": "Se / Pay / Sha · 15:00–17:00",
       "room": "B-204 Studiya",
       "startDate": "2026-12-07",
@@ -421,7 +351,7 @@
       "studentId": "stu-1",
       "groupId": "grp-ai-101",
       "courseId": "crs-ai",
-      "teacherId": "tch-ai",
+      "teacherId": "tch-ml-dev",
       "title": "1-modul: Python va NumPy nazorat ishi",
       "score": 92,
       "maxScore": 100,
@@ -433,7 +363,7 @@
       "studentId": "stu-2",
       "groupId": "grp-web-102",
       "courseId": "crs-prog",
-      "teacherId": "tch-web",
+      "teacherId": "tch-fe-ux",
       "title": "1-modul: Responsive UI va TypeScript",
       "score": 95,
       "maxScore": 100,
@@ -448,7 +378,7 @@
       "groupId": "grp-ai-101",
       "date": "2026-12-07",
       "status": "Kelgan",
-      "recordedBy": "tch-ai"
+      "recordedBy": "tch-ml-dev"
     },
     {
       "id": "att-2",
@@ -456,14 +386,14 @@
       "groupId": "grp-web-102",
       "date": "2026-12-07",
       "status": "Kelgan",
-      "recordedBy": "tch-web"
+      "recordedBy": "tch-fe-ux"
     }
   ],
   "assignments": [
     {
       "id": "asg-1",
       "groupId": "grp-ai-101",
-      "teacherId": "tch-ai",
+      "teacherId": "tch-ml-dev",
       "title": "Chiziqli regressiya modelini noldan yozish",
       "description": "NumPy kutubxonasi yordamida gradient tushish algoritmini amalga oshiring va xatolik grafigini chiqaring.",
       "dueDate": "2026-12-12",
@@ -473,7 +403,7 @@
     {
       "id": "asg-2",
       "groupId": "grp-web-102",
-      "teacherId": "tch-web",
+      "teacherId": "tch-fe-ux",
       "title": "React + TypeScript vazifalar boshqaruvchisi",
       "description": "To'liq CRUD va filtrlar bilan jihozlangan responsive interfeys yarating.",
       "dueDate": "2026-12-11",
@@ -486,7 +416,7 @@
       "id": "mat-1",
       "groupId": "grp-ai-101",
       "courseId": "crs-ai",
-      "teacherId": "tch-ai",
+      "teacherId": "tch-ml-dev",
       "title": "PyTorch asoslari: 1-dars taqdimoti",
       "type": "Taqdimot",
       "url": "#pytorch-guide",
@@ -497,7 +427,7 @@
       "id": "mat-2",
       "groupId": "grp-web-102",
       "courseId": "crs-prog",
-      "teacherId": "tch-web",
+      "teacherId": "tch-fe-ux",
       "title": "TypeScript va Zamonaviy React arxitekturasi",
       "type": "Hujjat",
       "url": "#ts-react-guide",
@@ -537,7 +467,7 @@
       "contentHtml": "<p>Kiberxavfsizlik yo'nalishiga qiziquvchi barcha yoshlar uchun ochiq amaliy mashg'ulot tashkil etilmoqda.</p><p>Ishtirokchilar real laboratoriya muhitida tarmoq trafikini tahlil qilish va himoya choralarini qo'llashni o'rganadilar.</p>",
       "coverImage": "/src/assets/images/course_cybersecurity_1796650444749.jpg",
       "publishedAt": "2026-12-07",
-      "author": "Jasurbek Tursunov",
+      "author": "Javlonbek Abdullayev",
       "category": "Tadbirlar",
       "status": "published",
       "updatedAt": "2026-12-07T13:43:54.930Z"
@@ -592,7 +522,7 @@
       "id": "tst-ai-1",
       "groupId": "grp-ai-101",
       "courseId": "crs-ai",
-      "teacherId": "tch-ai",
+      "teacherId": "tch-ml-dev",
       "title": "1-modul nazorat testi: Python & NumPy asoslari",
       "description": "Vektorizatsiya, matritsa o‘lchamlari va Gradient Descent bo‘yicha qisqa onlayn imtihon.",
       "durationMinutes": 10,
@@ -659,7 +589,7 @@
       "id": "tst-web-1",
       "groupId": "grp-web-102",
       "courseId": "crs-prog",
-      "teacherId": "tch-web",
+      "teacherId": "tch-fe-ux",
       "title": "1-modul imtihoni: TypeScript va React asoslari",
       "description": "Komponentlar, state boshqaruvi va TypeScript tiplari bo‘yicha amaliy test.",
       "durationMinutes": 10,

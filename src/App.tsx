@@ -163,15 +163,6 @@ const STATIC_GALLERY = [
 
 const DEFAULT_TEACHERS: PublicTeacher[] = [
   {
-    id: 'tch-ai',
-    fullName: 'Sardorbek Karimov',
-    specialization: "Sun'iy intellekt va Machine Learning",
-    bio: '7 yillik tajribaga ega ML muhandis. Python, PyTorch, LLM arxitekturasi va kompyuter ko‘rish tizimlari bo‘yicha mentor.',
-    experienceYears: 7,
-    avatarUrl: '',
-    technologies: ['Python', 'PyTorch', 'LLM', 'Computer Vision'],
-  },
-  {
     id: 'tch-ml-dev',
     fullName: 'Javlonbek Abdullayev',
     specialization: "Sun'iy intellekt va Software Development",
@@ -181,27 +172,9 @@ const DEFAULT_TEACHERS: PublicTeacher[] = [
     technologies: ['Python', 'JavaScript (JS)', 'SQL', 'Django', 'Computer Vision'],
   },
   {
-    id: 'tch-web',
-    fullName: 'Dilnoza Rahimova',
-    specialization: 'Full-Stack Web va UI/UX Dizayn',
-    bio: 'Senior Product Engineer va Dizayn Tizimlar meʼmori. TypeScript, React, Node.js hamda Figma dizayn tizimlari boʻyicha amaliy ustoz.',
-    experienceYears: 6,
-    avatarUrl: '',
-    technologies: ['TypeScript', 'React', 'Node.js', 'Figma'],
-  },
-  {
-    id: 'tch-sec',
-    fullName: 'Jasurbek Tursunov',
-    specialization: 'Kiberxavfsizlik va Android Engineering',
-    bio: 'Sertifikatlangan axborot xavfsizligi mutaxassisi va Kotlin/Android arxitektori. Tarmoq himoyasi va mobil ilovalar xavfsizligi boʻyicha mentor.',
-    experienceYears: 8,
-    avatarUrl: '',
-    technologies: ['Cybersecurity', 'Android', 'Kotlin', 'Network Security'],
-  },
-  {
     id: 'tch-fe-ux',
     fullName: 'Mamatisaqova Ruxshona',
-    specialization: 'Frontend dasturchi va UX/UI dizayner.',
+    specialization: 'Frontend dasturchi va UX/UI dizayner',
     bio: '3 yillik tajribaga ega mutaxassis. Frontend dasturlash, grafik dizayn va robototexnika yo‘nalishlari bo‘yicha mentor.',
     experienceYears: 3,
     avatarUrl: '',
