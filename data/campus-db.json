@@ -50,6 +50,17 @@
       "teacherId": "tch-fe-ux",
       "tokenVersion": 2,
       "createdAt": "2026-12-16T18:04:27.360Z"
+    },
+    {
+      "id": "usr-stu-3",
+      "email": "muhammadjon@campus.uz",
+      "passwordHash": "2c63d47c5f3679afeb1e99e5fe231f26:ee2d2a311805d590410ca0baf5d595e25fa3a364342f321af3789806040e3537af1621e857faf03f15417cb478181b38e24695525d86eb75d36a8b94c12a19f5",
+      "role": "student",
+      "fullName": "Eraliyev Muhammadjon",
+      "phone": "",
+      "studentId": "stu-3",
+      "tokenVersion": 2,
+      "createdAt": "2026-12-25T08:37:52.774Z"
     }
   ],
   "courses": [
@@ -338,6 +349,23 @@
       "accountStatus": "Faol",
       "completedModules": [],
       "completedMaterialIds": []
+    },
+    {
+      "id": "stu-3",
+      "studentCode": "CMP-2026-003",
+      "fullName": "Eraliyev Muhammadjon",
+      "email": "muhammadjon@campus.uz",
+      "phone": "",
+      "birthDate": "",
+      "courseId": "",
+      "groupId": "",
+      "avatarUrl": "",
+      "progressPercent": 0,
+      "completedModules": [],
+      "completedMaterialIds": [],
+      "status": "Faol",
+      "accountStatus": "Faol",
+      "createdAt": "2026-12-25T08:37:52.774Z"
     }
   ],
   "schedules": [

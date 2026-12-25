@@ -2975,17 +2975,23 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
         }
       : null;
 
-    const schedules = db.schedules.filter((s) => s.groupId === student.groupId);
+    const schedules = student.groupId
+      ? db.schedules.filter((s) => s.groupId === student.groupId)
+      : [];
     const grades = db.grades.filter((g) => g.studentId === student.id);
     const attendance = db.attendance.filter((a) => a.studentId === student.id);
-    const assignments = db.assignments.filter((a) => a.groupId === student.groupId);
+    const assignments = student.groupId
+      ? db.assignments.filter((a) => a.groupId === student.groupId)
+      : [];
     const submissions = db.submissions.filter((s) => s.studentId === student.id);
     const materials = db.materials.filter(
-      (m) => m.groupId === student.groupId || m.courseId === student.courseId,
+      (m) =>
+        (Boolean(student.groupId) && m.groupId === student.groupId) ||
+        (Boolean(student.courseId) && m.courseId === student.courseId),
     );
     const testAttempts = (db.testAttempts || []).filter((ta) => ta.studentId === student.id);
     const tests = (db.tests || [])
-      .filter((t) => t.groupId === student.groupId)
+      .filter((t) => Boolean(student.groupId) && t.groupId === student.groupId)
       .map((t) => {
         const attemptsForTest = testAttempts.filter((a) => a.testId === t.id);
         const canRevealSolutions =

@@ -788,6 +788,20 @@ export const StudentDashboard: React.FC<StudentDashboardProps> = ({
 
       {tab === 'overview' && (
         <div className="space-y-6 transition-opacity duration-200">
+          <div className="rounded-2xl border border-[#1677FF]/35 bg-gradient-to-r from-[#071329] via-[#0B1F42] to-[#071329] p-5 sm:p-6 text-white shadow-[0_0_30px_-12px_rgba(0,229,255,0.3)]">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#00E5FF]">
+              O‘quvchi kabineti
+            </p>
+            <h2 className="mt-1 font-display text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+              Xush kelibsiz, {student.fullName}!
+            </h2>
+            <p className="mt-1.5 text-xs sm:text-sm text-slate-300">
+              {course
+                ? `${course.title} kursi · ${group ? `${group.name} guruhi` : 'Guruh hali biriktirilmagan'}`
+                : 'Kurs va guruhingiz administrator tomonidan biriktirilgach, dars jadvali, vazifalar va testlar shu yerda ko‘rinadi.'}
+            </p>
+          </div>
+
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             <div className="rounded-2xl border border-slate-200 dark:border-[#1677FF]/30 bg-white dark:bg-[#071329] p-5 cyber-glow-border">
               <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Kurs progressi</p>

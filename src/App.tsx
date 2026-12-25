@@ -30,6 +30,7 @@ import {
   Newspaper,
   Palette,
   Phone,
+  Play,
   Rocket,
   Search,
   Send,
@@ -92,6 +93,42 @@ const HERO_BUILDING_IMAGE = '/assets/campus-building.png';
 const STUDENT_ROBOTICS_IMAGE = '/assets/student-robotics.png';
 
 const STATIC_GALLERY = [
+  {
+    id: 'vid-campus-tour',
+    title: 'Kampusimiz haqida — Oltinko‘l IT Akademiyasi',
+    url: '/assets/aistudio/SaveVid_Net_AQPY38sPerkCGAGan_7Bdcoe_kH_G6VmLQNn09lteKpE4r9t76R_0ad86674.mp4',
+    kind: 'video' as const,
+  },
+  {
+    id: 'vid-competition-awards',
+    title: 'Akademiya ichki musobaqasi va taqdirlash',
+    url: '/assets/aistudio/SaveVid_Net_AQM_TOGQmRb7Ty_th9inNcRpTdum21M0WT_X1rWNyx6Exe4Ma6I_29ebfca8.mp4',
+    kind: 'video' as const,
+  },
+  {
+    id: 'vid-dream-league',
+    title: 'Dream League 3D — G‘oliblarni taqdirlash marosimi',
+    url: '/assets/aistudio/video_2026-12-21_21-59-46_7baba15c.mp4',
+    kind: 'video' as const,
+  },
+  {
+    id: 'gal-walsh-grant',
+    title: 'Sayfullo Masaidov — Walsh University (3+2) $104,000 Grant',
+    url: '/assets/aistudio/photo_2026-11-04_22-16-18_32c554d0.jpg',
+    kind: 'image' as const,
+  },
+  {
+    id: 'gal-nauka-award',
+    title: 'НАУКА 0+ xalqaro festivali — 1-darajali diplom va oltin medal',
+    url: '/assets/aistudio/photo_2026-11-08_17-06-03_1f284ae8.jpg',
+    kind: 'image' as const,
+  },
+  {
+    id: 'gal-dream-league-photo',
+    title: 'Dream League 3D — Taqdirlash marosimi',
+    url: '/assets/aistudio/photo_2026-11-20_22-13-52_782135d7.jpg',
+    kind: 'image' as const,
+  },
   {
     id: 'gal-1',
     title: 'CAMPUS AYTI ACADEMY asosiy o‘quv hududi',
@@ -1924,7 +1961,18 @@ export default function App() {
                     className="group relative overflow-hidden rounded-xl border border-slate-200 dark:border-[#1677FF]/30 bg-[#050B18] text-left aspect-[4/3]"
                   >
                     {item.kind === 'video' ? (
-                      <video src={sanitizeUrl(item.url)} className="h-full w-full object-cover" />
+                      <>
+                        <video
+                          src={sanitizeUrl(item.url)}
+                          preload="metadata"
+                          muted
+                          playsInline
+                          className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
+                        />
+                        <span className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full border border-[#00E5FF]/60 bg-[#050B18]/80 text-[#00E5FF] shadow-[0_0_18px_rgba(0,229,255,0.4)] backdrop-blur-sm">
+                          <Play className="h-4 w-4 translate-x-0.5 fill-current" />
+                        </span>
+                      </>
                     ) : !failedImages[`gal-${item.id}`] ? (
                       <img
                         src={sanitizeUrl(item.url)}
@@ -1933,7 +1981,7 @@ export default function App() {
                         decoding="async"
                         referrerPolicy="no-referrer"
                         onError={() => markImageFailed(`gal-${item.id}`)}
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
                       />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-[#071329] to-[#1677FF]/30">
@@ -2370,7 +2418,13 @@ export default function App() {
               <X className="h-5 w-5" />
             </button>
             {lightboxMedia.kind === 'video' ? (
-              <video src={sanitizeUrl(lightboxMedia.url)} controls autoPlay className="max-h-[75vh] w-full bg-black" />
+              <video
+                src={sanitizeUrl(lightboxMedia.url)}
+                controls
+                autoPlay
+                playsInline
+                className="max-h-[75vh] w-full bg-black"
+              />
             ) : (
               <img
                 src={sanitizeUrl(lightboxMedia.url)}
