@@ -20,6 +20,10 @@
   .font-mono, .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
+
+  section[id] {
+    scroll-margin-top: 76px;
+  }
 }
 
 .cyber-grid-bg {

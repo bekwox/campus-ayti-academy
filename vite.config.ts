@@ -88,7 +88,16 @@ export default defineConfig(() => {
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,jpg}'],
           globIgnores: ['**/aistudio/**'],
           navigateFallback: '/index.html',
-          navigateFallbackDenylist: [/^\/api\//, /^\/uploads\//, /^\/assets\//, /^\/manifest\.json$/],
+          navigateFallbackDenylist: [
+            /^\/api\//,
+            /^\/uploads\//,
+            /^\/assets\//,
+            /^\/src\/assets\//,
+            /^\/manifest\.(?:json|webmanifest)$/,
+            /^\/sw\.js$/,
+            /^\/workbox-/,
+            /^\/robots\.txt$/,
+          ],
           runtimeCaching: [
             {
               urlPattern: /\/api\/(?:admin|teacher|student|auth|ai|certificates)\/.*/i,
@@ -157,7 +166,9 @@ export default defineConfig(() => {
           enabled: true,
           type: 'classic',
           navigateFallback: 'index.html',
-          navigateFallbackAllowlist: [/^\/(?!api\/|uploads\/|assets\/|src\/assets\/).*/],
+          navigateFallbackAllowlist: [
+            /^\/(?!api\/|uploads\/|assets\/|src\/assets\/|manifest\.(?:json|webmanifest)$|sw\.js$|workbox-|favicon|pwa-|apple-|robots\.txt$).*/,
+          ],
         },
       }),
       {

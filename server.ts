@@ -5435,8 +5435,9 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
         const reqPath = req.path.toLowerCase();
         if (
           reqPath.startsWith('/assets/') ||
+          reqPath.startsWith('/src/assets/') ||
           reqPath.startsWith('/uploads/') ||
-          /\.(js|mjs|css|map|png|jpg|jpeg|webp|svg|ico|webmanifest|json|woff|woff2|pdf|txt)$/.test(
+          /\.(js|mjs|css|map|png|jpg|jpeg|webp|svg|ico|mp4|webm|ogg|webmanifest|json|woff|woff2|pdf|txt)$/.test(
             reqPath,
           )
         ) {

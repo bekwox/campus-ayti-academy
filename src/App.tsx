@@ -48,6 +48,12 @@ import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButto
 import { SplashScreen } from './components/SplashScreen';
 import { useTheme } from './hooks/useTheme';
 import { apiRequest, setSessionToken } from './services/api';
+import {
+  isAuthProtectedRoute,
+  parseRoute,
+  scrollToSectionElement,
+  type PublicSectionId,
+} from './utils/routing';
 import { sanitizeUrl } from './utils/sanitize';
 
 const AdmissionModal = lazy(() =>
@@ -195,32 +201,29 @@ export default function App() {
   const { theme, toggleTheme } = useTheme();
   const [bootstrap, setBootstrap] = useState<PublicBootstrapData | null>(null);
   const [loadingPublic, setLoadingPublic] = useState(true);
+  const [bootstrapError, setBootstrapError] = useState<string | null>(null);
   const [user, setUser] = useState<AuthUser | null>(null);
   const [viewMode, setViewMode] = useState<
     'public' | 'dashboard' | 'contact' | 'admin-login' | 'teacher-login' | 'student-login'
   >(() => {
     if (typeof window === 'undefined') return 'public';
-    const p = window.location.pathname;
-    if (p === '/aloqa') return 'contact';
-    if (p === '/admin' || p === '/admin/login') return 'admin-login';
-    if (p === '/teacher' || p === '/teacher/login') return 'teacher-login';
-    if (p === '/student' || p === '/student/login') return 'student-login';
+    const route = parseRoute(window.location.pathname, window.location.hash);
+    if (route.kind === 'contact') return 'contact';
+    if (route.kind === 'portal-login' && route.portal) return `${route.portal}-login`;
     return 'public';
   });
   const [authChecking, setAuthChecking] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
-    const p = window.location.pathname;
-    return (
-      p === '/admin' ||
-      p === '/admin/login' ||
-      p === '/admin/dashboard' ||
-      p === '/teacher' ||
-      p === '/teacher/login' ||
-      p === '/teacher/dashboard' ||
-      p === '/student' ||
-      p === '/student/login' ||
-      p === '/student/dashboard'
-    );
+    return isAuthProtectedRoute(parseRoute(window.location.pathname, window.location.hash));
+  });
+  const [activeSection, setActiveSection] = useState<PublicSectionId>(() => {
+    if (typeof window === 'undefined') return 'top';
+    return parseRoute(window.location.pathname, window.location.hash).sectionId || 'top';
+  });
+  const [notFoundPath, setNotFoundPath] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const route = parseRoute(window.location.pathname, window.location.hash);
+    return route.kind === 'not-found' ? window.location.pathname : null;
   });
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -260,12 +263,22 @@ export default function App() {
     return matched?.id || courses[0]?.id || preferredId;
   };
 
+  const cancelScrollRef = useRef<(() => void) | null>(null);
+  const pendingInitialSectionRef = useRef<PublicSectionId | null>(null);
+
   const loadBootstrap = async () => {
+    setLoadingPublic(true);
+    setBootstrapError(null);
     try {
       const data = await apiRequest<PublicBootstrapData>('/api/public/bootstrap');
       setBootstrap(data);
     } catch (err) {
       console.error('Bootstrap error:', err);
+      setBootstrapError(
+        err instanceof Error
+          ? err.message
+          : "Ma'lumotlarni yuklab bo‘lmadi. Internet aloqasini tekshirib, qayta urinib ko‘ring.",
+      );
     } finally {
       setLoadingPublic(false);
     }
@@ -274,30 +287,49 @@ export default function App() {
   const userRef = useRef<AuthUser | null>(null);
   userRef.current = user;
 
+  const scheduleSectionScroll = (id: PublicSectionId, behavior: ScrollBehavior = 'smooth') => {
+    if (cancelScrollRef.current) cancelScrollRef.current();
+    cancelScrollRef.current = scrollToSectionElement(id, behavior);
+  };
+
   useEffect(() => {
     loadBootstrap();
-    const pathname = typeof window !== 'undefined' ? window.location.pathname : '/';
-    const loginRoutePortal: 'admin' | 'teacher' | 'student' | null =
-      pathname === '/admin' || pathname === '/admin/login'
-        ? 'admin'
-        : pathname === '/teacher' || pathname === '/teacher/login'
-          ? 'teacher'
-          : pathname === '/student' || pathname === '/student/login'
-            ? 'student'
-            : null;
-    const dashboardRouteRole: 'admin' | 'teacher' | 'student' | null =
-      pathname === '/admin/dashboard'
-        ? 'admin'
-        : pathname === '/teacher/dashboard'
-          ? 'teacher'
-          : pathname === '/student/dashboard'
-            ? 'student'
-            : null;
+    const initialPathname = typeof window !== 'undefined' ? window.location.pathname : '/';
+    const initialHash = typeof window !== 'undefined' ? window.location.hash : '';
+    const initialSearch = typeof window !== 'undefined' ? window.location.search : '';
+    const initialRoute = parseRoute(initialPathname, initialHash);
 
-    if (pathname === '/aloqa') {
+    // Normalize trailing slashes / uppercase aliases without losing search/hash
+    if (
+      typeof window !== 'undefined' &&
+      initialRoute.kind !== 'not-found' &&
+      initialPathname !== initialRoute.canonicalPath
+    ) {
+      const nextUrl = `${initialRoute.canonicalPath}${initialSearch}${initialHash}`;
+      window.history.replaceState({}, '', nextUrl);
+    }
+
+    if (initialRoute.kind === 'contact') {
       setViewMode('contact');
-    } else if (loginRoutePortal) {
-      setViewMode(`${loginRoutePortal}-login`);
+      setNotFoundPath(null);
+    } else if (initialRoute.kind === 'portal-login' && initialRoute.portal) {
+      setViewMode(`${initialRoute.portal}-login`);
+      setNotFoundPath(null);
+    } else if (initialRoute.kind === 'not-found') {
+      setViewMode('public');
+      setNotFoundPath(initialPathname);
+      if (initialRoute.sectionId) {
+        pendingInitialSectionRef.current = initialRoute.sectionId;
+        setActiveSection(initialRoute.sectionId);
+      }
+    } else if (initialRoute.kind === 'public') {
+      setViewMode('public');
+      setNotFoundPath(null);
+      if (initialRoute.sectionId) {
+        pendingInitialSectionRef.current = initialRoute.sectionId;
+        setActiveSection(initialRoute.sectionId);
+        scheduleSectionScroll(initialRoute.sectionId, 'auto');
+      }
     }
 
     apiRequest<{ user: AuthUser | null; token?: string }>('/api/auth/me')
@@ -307,96 +339,151 @@ export default function App() {
         }
         if (res.user) {
           setUser(res.user);
-          if (loginRoutePortal) {
-            if (res.user.role === loginRoutePortal) {
+          if (initialRoute.kind === 'portal-login' && initialRoute.portal) {
+            if (res.user.role === initialRoute.portal) {
               setViewMode('dashboard');
               if (typeof window !== 'undefined') {
-                window.history.replaceState({}, '', `/${loginRoutePortal}/dashboard`);
+                window.history.replaceState({}, '', `/${initialRoute.portal}/dashboard`);
               }
             } else {
-              setViewMode(`${loginRoutePortal}-login`);
+              setViewMode(`${initialRoute.portal}-login`);
             }
-          } else if (dashboardRouteRole) {
-            if (res.user.role === dashboardRouteRole) {
+          } else if (initialRoute.kind === 'portal-dashboard' && initialRoute.portal) {
+            if (res.user.role === initialRoute.portal) {
               setViewMode('dashboard');
             } else {
-              setViewMode(`${dashboardRouteRole}-login`);
+              setViewMode(`${initialRoute.portal}-login`);
               if (typeof window !== 'undefined') {
-                window.history.replaceState({}, '', `/${dashboardRouteRole}/login`);
+                window.history.replaceState({}, '', `/${initialRoute.portal}/login`);
               }
+            }
+          } else if (initialRoute.kind === 'auto-dashboard' || initialRoute.kind === 'auth-chooser') {
+            setViewMode('dashboard');
+            if (typeof window !== 'undefined') {
+              window.history.replaceState({}, '', `/${res.user.role}/dashboard`);
             }
           }
-        } else if (loginRoutePortal) {
-          setViewMode(`${loginRoutePortal}-login`);
-        } else if (dashboardRouteRole) {
-          setViewMode(`${dashboardRouteRole}-login`);
+        } else if (initialRoute.kind === 'portal-login' && initialRoute.portal) {
+          setViewMode(`${initialRoute.portal}-login`);
+        } else if (initialRoute.kind === 'portal-dashboard' && initialRoute.portal) {
+          setViewMode(`${initialRoute.portal}-login`);
           if (typeof window !== 'undefined') {
-            window.history.replaceState({}, '', `/${dashboardRouteRole}/login`);
+            window.history.replaceState({}, '', `/${initialRoute.portal}/login`);
           }
+        } else if (initialRoute.kind === 'auto-dashboard' || initialRoute.kind === 'auth-chooser') {
+          setViewMode('public');
+          setAuthModalOpen(true);
         }
       })
       .catch(() => {
-        const targetPortal = loginRoutePortal || dashboardRouteRole;
-        if (targetPortal) {
-          setViewMode(`${targetPortal}-login`);
-          if (typeof window !== 'undefined' && dashboardRouteRole) {
-            window.history.replaceState({}, '', `/${targetPortal}/login`);
+        if (
+          (initialRoute.kind === 'portal-login' || initialRoute.kind === 'portal-dashboard') &&
+          initialRoute.portal
+        ) {
+          setViewMode(`${initialRoute.portal}-login`);
+          if (typeof window !== 'undefined' && initialRoute.kind === 'portal-dashboard') {
+            window.history.replaceState({}, '', `/${initialRoute.portal}/login`);
           }
+        } else if (initialRoute.kind === 'auto-dashboard' || initialRoute.kind === 'auth-chooser') {
+          setViewMode('public');
+          setAuthModalOpen(true);
         }
       })
       .finally(() => {
         setAuthChecking(false);
       });
 
-    const handlePopState = () => {
+    const applyLocation = () => {
       if (typeof window === 'undefined') return;
-      const nextPath = window.location.pathname;
-      if (nextPath === '/aloqa') {
+      const nextRoute = parseRoute(window.location.pathname, window.location.hash);
+      setMobileMenuOpen(false);
+      if (nextRoute.kind === 'contact') {
+        setNotFoundPath(null);
         setViewMode('contact');
-      } else if (nextPath === '/admin' || nextPath === '/admin/login') {
-        setViewMode(userRef.current?.role === 'admin' ? 'dashboard' : 'admin-login');
-      } else if (nextPath === '/teacher' || nextPath === '/teacher/login') {
-        setViewMode(userRef.current?.role === 'teacher' ? 'dashboard' : 'teacher-login');
-      } else if (nextPath === '/student' || nextPath === '/student/login') {
-        setViewMode(userRef.current?.role === 'student' ? 'dashboard' : 'student-login');
-      } else if (nextPath === '/admin/dashboard') {
-        setViewMode(userRef.current?.role === 'admin' ? 'dashboard' : 'admin-login');
-      } else if (nextPath === '/teacher/dashboard') {
-        setViewMode(userRef.current?.role === 'teacher' ? 'dashboard' : 'teacher-login');
-      } else if (nextPath === '/student/dashboard') {
-        setViewMode(userRef.current?.role === 'student' ? 'dashboard' : 'student-login');
-      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (
+        (nextRoute.kind === 'portal-login' || nextRoute.kind === 'portal-dashboard') &&
+        nextRoute.portal
+      ) {
+        setNotFoundPath(null);
+        setViewMode(
+          userRef.current?.role === nextRoute.portal ? 'dashboard' : `${nextRoute.portal}-login`,
+        );
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      } else if (nextRoute.kind === 'auto-dashboard' || nextRoute.kind === 'auth-chooser') {
+        setNotFoundPath(null);
+        if (userRef.current) {
+          setViewMode('dashboard');
+          window.history.replaceState({}, '', `/${userRef.current.role}/dashboard`);
+        } else {
+          setViewMode('public');
+          setAuthModalOpen(true);
+        }
+      } else if (nextRoute.kind === 'not-found') {
         setViewMode('public');
+        setNotFoundPath(window.location.pathname);
+        if (nextRoute.sectionId) {
+          setActiveSection(nextRoute.sectionId);
+          scheduleSectionScroll(nextRoute.sectionId, 'smooth');
+        }
+      } else {
+        setNotFoundPath(null);
+        setViewMode('public');
+        const targetSection = nextRoute.sectionId || 'top';
+        setActiveSection(targetSection);
+        scheduleSectionScroll(targetSection, 'smooth');
       }
     };
 
-    window.addEventListener('popstate', handlePopState);
+    window.addEventListener('popstate', applyLocation);
+    window.addEventListener('hashchange', applyLocation);
     return () => {
-      window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('popstate', applyLocation);
+      window.removeEventListener('hashchange', applyLocation);
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      if (cancelScrollRef.current) cancelScrollRef.current();
     };
   }, []);
 
+  // Re-align initial section jump after public data finishes loading (e.g. dynamic courses/video heights)
+  useEffect(() => {
+    if (loadingPublic || authChecking || viewMode !== 'public') return;
+    const pending = pendingInitialSectionRef.current;
+    if (!pending) return;
+    pendingInitialSectionRef.current = null;
+    scheduleSectionScroll(pending, 'auto');
+  }, [loadingPublic, authChecking, viewMode]);
+
   const syncRoutePath = (targetPath: string) => {
-    if (typeof window !== 'undefined' && window.location.pathname !== targetPath) {
-      window.history.pushState({}, '', targetPath);
+    if (typeof window !== 'undefined') {
+      const currentFull = `${window.location.pathname}${window.location.hash}`;
+      if (currentFull !== targetPath) {
+        window.history.pushState({}, '', targetPath);
+      }
     }
   };
 
   const enterDashboard = (role?: AuthUser['role']) => {
+    setNotFoundPath(null);
     setViewMode('dashboard');
     if (role) {
       syncRoutePath(`/${role}/dashboard`);
     }
   };
 
-  const exitDashboardTo = (nextView: 'public' | 'contact') => {
+  const exitDashboardTo = (nextView: 'public' | 'contact', targetHash?: string) => {
+    setNotFoundPath(null);
     setViewMode(nextView);
-    syncRoutePath(nextView === 'contact' ? '/aloqa' : '/');
+    if (nextView === 'contact') {
+      syncRoutePath('/aloqa');
+    } else {
+      syncRoutePath(targetHash ? `/#${targetHash}` : '/');
+    }
   };
 
   const openPortalLogin = (portal: 'admin' | 'teacher' | 'student') => {
     setMobileMenuOpen(false);
+    setNotFoundPath(null);
     if (userRef.current?.role === portal) {
       enterDashboard(portal);
       return;
@@ -426,19 +513,17 @@ export default function App() {
     setAdmissionOpen(true);
   };
 
-  const scrollToSection = (id: string) => {
-    exitDashboardTo('public');
+  const scrollToSection = (id: PublicSectionId) => {
+    setActiveSection(id);
+    setNotFoundPath(null);
+    setViewMode('public');
     setMobileMenuOpen(false);
-    setTimeout(() => {
-      if (id === 'top') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      } else {
-        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
-      }
-    }, 60);
+    syncRoutePath(id === 'top' ? '/' : `/#${id}`);
+    scheduleSectionScroll(id, 'smooth');
   };
 
   const openContactPage = () => {
+    setNotFoundPath(null);
     setViewMode('contact');
     setMobileMenuOpen(false);
     syncRoutePath('/aloqa');
@@ -589,7 +674,7 @@ export default function App() {
               type="button"
               onClick={() => scrollToSection('top')}
               className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 font-semibold transition-all whitespace-nowrap shrink-0 ${
-                viewMode === 'public'
+                viewMode === 'public' && activeSection === 'top'
                   ? 'bg-gradient-to-r from-[#1677FF] to-[#00B4FF] text-white shadow-[0_0_18px_rgba(0,229,255,0.45)]'
                   : 'text-slate-300 hover:text-[#00E5FF]'
               }`}
@@ -597,41 +682,28 @@ export default function App() {
               <Home className="h-3.5 w-3.5" />
               Bosh sahifa
             </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('akademiya-haqida')}
-              className="hover:text-[#00E5FF] transition-colors whitespace-nowrap shrink-0"
-            >
-              Akademiya haqida
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('kurslar')}
-              className="hover:text-[#00E5FF] transition-colors whitespace-nowrap shrink-0"
-            >
-              Kurslar
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('oqituvchilar')}
-              className="hover:text-[#00E5FF] transition-colors whitespace-nowrap shrink-0"
-            >
-              O‘qituvchilar
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('yangiliklar')}
-              className="hover:text-[#00E5FF] transition-colors whitespace-nowrap shrink-0"
-            >
-              Yangiliklar
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToSection('galereya')}
-              className="hover:text-[#00E5FF] transition-colors whitespace-nowrap shrink-0"
-            >
-              Galereya
-            </button>
+            {(
+              [
+                { id: 'akademiya-haqida', label: 'Akademiya haqida' },
+                { id: 'kurslar', label: 'Kurslar' },
+                { id: 'oqituvchilar', label: 'O‘qituvchilar' },
+                { id: 'yangiliklar', label: 'Yangiliklar' },
+                { id: 'galereya', label: 'Galereya' },
+              ] as const
+            ).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => scrollToSection(item.id)}
+                className={`transition-colors whitespace-nowrap shrink-0 ${
+                  viewMode === 'public' && activeSection === item.id
+                    ? 'text-[#00E5FF] font-semibold'
+                    : 'hover:text-[#00E5FF]'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
             <button
               type="button"
               onClick={openContactPage}
@@ -695,19 +767,25 @@ export default function App() {
         {/* Tablet & Mobile Drawer */}
         {mobileMenuOpen && (
           <div className="border-t border-[#1677FF]/25 bg-[#071329] px-4 py-4 xl:hidden space-y-1.5">
-            {[
-              { id: 'top', label: 'Bosh sahifa' },
-              { id: 'akademiya-haqida', label: 'Akademiya haqida' },
-              { id: 'kurslar', label: 'Kurslar' },
-              { id: 'oqituvchilar', label: 'O‘qituvchilar' },
-              { id: 'yangiliklar', label: 'Yangiliklar' },
-              { id: 'galereya', label: 'Galereya' },
-            ].map((item) => (
+            {(
+              [
+                { id: 'top', label: 'Bosh sahifa' },
+                { id: 'akademiya-haqida', label: 'Akademiya haqida' },
+                { id: 'kurslar', label: 'Kurslar' },
+                { id: 'oqituvchilar', label: 'O‘qituvchilar' },
+                { id: 'yangiliklar', label: 'Yangiliklar' },
+                { id: 'galereya', label: 'Galereya' },
+              ] as const
+            ).map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => scrollToSection(item.id)}
-                className="block w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-200 hover:bg-[#050B18]"
+                className={`block w-full rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${
+                  viewMode === 'public' && activeSection === item.id
+                    ? 'bg-[#1677FF]/25 text-[#00E5FF]'
+                    : 'text-slate-200 hover:bg-[#050B18]'
+                }`}
               >
                 {item.label}
               </button>
@@ -715,7 +793,11 @@ export default function App() {
             <button
               type="button"
               onClick={openContactPage}
-              className="block w-full rounded-lg px-3 py-2 text-left text-sm font-medium text-slate-200 hover:bg-[#050B18]"
+              className={`block w-full rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${
+                viewMode === 'contact'
+                  ? 'bg-[#1677FF]/25 text-[#00E5FF]'
+                  : 'text-slate-200 hover:bg-[#050B18]'
+              }`}
             >
               Aloqa
             </button>
@@ -997,6 +1079,63 @@ export default function App() {
         </main>
       ) : (
         <main>
+          {notFoundPath && (
+            <div
+              role="alert"
+              className="border-b border-amber-500/40 bg-amber-950/60 px-4 py-3 text-amber-100"
+            >
+              <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+                <p>
+                  <strong className="font-semibold">Sahifa topilmadi (404):</strong>{' '}
+                  <span className="font-mono text-amber-200">{notFoundPath}</span> manzili mavjud emas.
+                </p>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => scrollToSection('top')}
+                    className="rounded-lg bg-amber-500/20 border border-amber-400/50 px-3 py-1 text-xs font-semibold text-amber-100 hover:bg-amber-500/30"
+                  >
+                    Bosh sahifaga qaytish
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setNotFoundPath(null);
+                      if (typeof window !== 'undefined') {
+                        window.history.replaceState({}, '', '/');
+                      }
+                    }}
+                    aria-label="Yopish"
+                    className="rounded-lg p-1 text-amber-200 hover:text-white"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {bootstrapError && (
+            <div
+              role="alert"
+              className="border-b border-red-500/40 bg-red-950/60 px-4 py-3 text-red-100"
+            >
+              <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+                <p>
+                  <strong className="font-semibold">Server bilan bog‘lanishda xatolik:</strong>{' '}
+                  {bootstrapError}
+                </p>
+                <button
+                  type="button"
+                  onClick={loadBootstrap}
+                  className="rounded-lg border border-red-400/50 bg-red-500/20 px-3 py-1 text-xs font-semibold text-red-100 hover:bg-red-500/30"
+                >
+                  Qayta urinish
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Cyber Futuristic Hero + Promo Showcase */}
           <section className="relative overflow-hidden bg-[#040B1A] text-white cyber-grid-bg">
             {/* Background Campus Building Visual (blended seamlessly on right) */}
@@ -1430,6 +1569,20 @@ export default function App() {
                     />
                   ))}
                 </div>
+              ) : bootstrapError && (!bootstrap || bootstrap.courses.length === 0) ? (
+                <div className="mt-8 rounded-2xl border border-red-500/35 bg-red-950/30 p-8 text-center">
+                  <p className="text-sm font-semibold text-red-100">
+                    Kurslar ro‘yxatini yuklab bo‘lmadi
+                  </p>
+                  <p className="mt-1 text-xs text-red-200/80">{bootstrapError}</p>
+                  <button
+                    type="button"
+                    onClick={loadBootstrap}
+                    className="mt-4 rounded-lg bg-[#1677FF] px-4 py-2 text-xs font-semibold text-white hover:bg-[#00E5FF] hover:text-[#050B18] transition-colors"
+                  >
+                    Qayta urinish
+                  </button>
+                </div>
               ) : filteredCourses.length === 0 ? (
                 <div className="mt-8 rounded-2xl border border-[#1677FF]/30 bg-[#071329]/80 p-8 text-center">
                   <p className="text-sm font-semibold text-white">
@@ -1857,7 +2010,29 @@ export default function App() {
               </div>
             </div>
 
-            {filteredNews.length === 0 ? (
+            {loadingPublic ? (
+              <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {[1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="h-72 animate-pulse rounded-xl border border-slate-200 dark:border-[#1677FF]/25 bg-slate-100 dark:bg-[#071329]"
+                  />
+                ))}
+              </div>
+            ) : bootstrapError && (!bootstrap || bootstrap.news.length === 0) ? (
+              <div className="mt-8 rounded-xl border border-red-500/35 bg-red-950/20 p-6 text-center">
+                <p className="text-sm font-semibold text-red-700 dark:text-red-200">
+                  Yangiliklarni yuklab bo‘lmadi
+                </p>
+                <button
+                  type="button"
+                  onClick={loadBootstrap}
+                  className="mt-3 rounded-lg bg-[#1677FF] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#00E5FF] hover:text-[#050B18] transition-colors"
+                >
+                  Qayta urinish
+                </button>
+              </div>
+            ) : filteredNews.length === 0 ? (
               <p className="mt-8 text-sm text-slate-500">So‘rov bo‘yicha yangiliklar topilmadi.</p>
             ) : (
               <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -2003,7 +2178,29 @@ export default function App() {
               </div>
             </div>
 
-            {filteredProjects.length === 0 ? (
+            {loadingPublic ? (
+              <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {[1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="h-64 animate-pulse rounded-2xl border border-slate-200 dark:border-[#1677FF]/25 bg-slate-100 dark:bg-[#071329]"
+                  />
+                ))}
+              </div>
+            ) : bootstrapError && (!bootstrap || (bootstrap.projects || []).length === 0) ? (
+              <div className="mt-8 rounded-xl border border-red-500/35 bg-red-950/20 p-6 text-center">
+                <p className="text-sm font-semibold text-red-700 dark:text-red-200">
+                  Loyihalarni yuklab bo‘lmadi
+                </p>
+                <button
+                  type="button"
+                  onClick={loadBootstrap}
+                  className="mt-3 rounded-lg bg-[#1677FF] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#00E5FF] hover:text-[#050B18] transition-colors"
+                >
+                  Qayta urinish
+                </button>
+              </div>
+            ) : filteredProjects.length === 0 ? (
               <p className="mt-8 text-sm text-slate-500">
                 Ushbu yo‘nalish bo‘yicha ommaviy loyihalar hozircha qo‘shilmagan.
               </p>
