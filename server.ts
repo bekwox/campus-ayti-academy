@@ -405,8 +405,19 @@ const UPLOADS_DIR = IS_VERCEL
   : path.resolve(process.cwd(), 'uploads');
 const DB_FILE = path.join(DATA_DIR, 'campus-db.json');
 
-fs.mkdirSync(DATA_DIR, { recursive: true });
-fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+function ensureDirSafe(dirPath: string): boolean {
+  try {
+    fs.mkdirSync(dirPath, { recursive: true });
+    return true;
+  } catch (err) {
+    console.error(`Directory creation failed for ${dirPath}:`, err);
+    return false;
+  }
+}
+
+let dbStorageWritable = ensureDirSafe(DATA_DIR);
+ensureDirSafe(UPLOADS_DIR);
+let dbLoadSource: 'disk' | 'bundled' | 'memory-fallback' = 'disk';
 
 function getSessionSecret(): string {
   if (process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 16) {
@@ -1370,87 +1381,154 @@ function createInitialDatabase(): CampusDatabase {
 }
 
 function loadDatabase(): CampusDatabase {
-  if (!fs.existsSync(DB_FILE)) {
-    if (IS_VERCEL && fs.existsSync(BUNDLED_DB_FILE)) {
-      fs.copyFileSync(BUNDLED_DB_FILE, DB_FILE);
+  const fresh = createInitialDatabase();
+  let parsed: Partial<CampusDatabase> | null = null;
+
+  try {
+    if (!fs.existsSync(DB_FILE)) {
+      if (IS_VERCEL && fs.existsSync(BUNDLED_DB_FILE)) {
+        const rawBundled = fs.readFileSync(BUNDLED_DB_FILE, 'utf8');
+        parsed = JSON.parse(rawBundled) as Partial<CampusDatabase>;
+        dbLoadSource = 'bundled';
+        if (dbStorageWritable) {
+          try {
+            fs.copyFileSync(BUNDLED_DB_FILE, DB_FILE);
+          } catch (copyErr) {
+            console.error('Could not copy bundled DB to /tmp (continuing in memory):', copyErr);
+            dbStorageWritable = false;
+          }
+        }
+      } else {
+        dbLoadSource = dbStorageWritable ? 'disk' : 'memory-fallback';
+        if (dbStorageWritable) {
+          try {
+            fs.writeFileSync(DB_FILE, JSON.stringify(fresh, null, 2), 'utf8');
+          } catch (writeErr) {
+            console.error('Could not write initial DB file (continuing in memory):', writeErr);
+            dbStorageWritable = false;
+            dbLoadSource = 'memory-fallback';
+          }
+        }
+        return fresh;
+      }
     } else {
-      const initial = createInitialDatabase();
-      fs.writeFileSync(DB_FILE, JSON.stringify(initial, null, 2), 'utf8');
-      return initial;
+      const raw = fs.readFileSync(DB_FILE, 'utf8');
+      parsed = JSON.parse(raw) as Partial<CampusDatabase>;
+      dbLoadSource = 'disk';
+    }
+  } catch (err) {
+    console.error('Database file load failed, attempting bundled/memory fallback:', {
+      dbFile: DB_FILE,
+      bundledDbFile: BUNDLED_DB_FILE,
+      error: err,
+    });
+    if (IS_VERCEL && fs.existsSync(BUNDLED_DB_FILE)) {
+      try {
+        const rawBundled = fs.readFileSync(BUNDLED_DB_FILE, 'utf8');
+        parsed = JSON.parse(rawBundled) as Partial<CampusDatabase>;
+        dbLoadSource = 'bundled';
+      } catch (bundledErr) {
+        console.error('Bundled DB fallback also failed:', bundledErr);
+      }
+    }
+    if (!parsed) {
+      dbLoadSource = 'memory-fallback';
+      return fresh;
     }
   }
-  const raw = fs.readFileSync(DB_FILE, 'utf8');
-  const parsed = JSON.parse(raw) as CampusDatabase;
-  const fresh = createInitialDatabase();
 
-  if (!parsed.demoSetup) parsed.demoSetup = { initialized: false };
-  if (!Array.isArray(parsed.submissions)) parsed.submissions = [];
-  if (!Array.isArray(parsed.tests)) parsed.tests = fresh.tests;
-  if (!Array.isArray(parsed.testAttempts)) parsed.testAttempts = [];
-  if (!Array.isArray(parsed.projects)) parsed.projects = fresh.projects;
-  if (!Array.isArray(parsed.certificates)) parsed.certificates = [];
-  if (!Array.isArray(parsed.payments)) parsed.payments = fresh.payments;
-  if (!Array.isArray(parsed.activities)) parsed.activities = fresh.activities;
-  if (!Array.isArray(parsed.contactMessages)) parsed.contactMessages = [];
+  const normalized: CampusDatabase = {
+    users: Array.isArray(parsed.users) ? parsed.users : fresh.users,
+    courses: Array.isArray(parsed.courses) ? parsed.courses : fresh.courses,
+    teachers: Array.isArray(parsed.teachers) ? parsed.teachers : fresh.teachers,
+    groups: Array.isArray(parsed.groups) ? parsed.groups : fresh.groups,
+    students: Array.isArray(parsed.students) ? parsed.students : fresh.students,
+    schedules: Array.isArray(parsed.schedules) ? parsed.schedules : fresh.schedules,
+    grades: Array.isArray(parsed.grades) ? parsed.grades : fresh.grades,
+    attendance: Array.isArray(parsed.attendance) ? parsed.attendance : fresh.attendance,
+    assignments: Array.isArray(parsed.assignments) ? parsed.assignments : fresh.assignments,
+    materials: Array.isArray(parsed.materials) ? parsed.materials : fresh.materials,
+    news: Array.isArray(parsed.news) ? parsed.news : fresh.news,
+    applications: Array.isArray(parsed.applications) ? parsed.applications : fresh.applications,
+    notifications: Array.isArray(parsed.notifications) ? parsed.notifications : fresh.notifications,
+    media: Array.isArray(parsed.media) ? parsed.media : [],
+    settings:
+      parsed.settings && typeof parsed.settings === 'object'
+        ? { ...fresh.settings, ...parsed.settings }
+        : fresh.settings,
+    demoSetup: parsed.demoSetup || { initialized: false },
+    submissions: Array.isArray(parsed.submissions) ? parsed.submissions : [],
+    tests: Array.isArray(parsed.tests) ? parsed.tests : fresh.tests,
+    testAttempts: Array.isArray(parsed.testAttempts) ? parsed.testAttempts : [],
+    projects: Array.isArray(parsed.projects) ? parsed.projects : fresh.projects,
+    certificates: Array.isArray(parsed.certificates) ? parsed.certificates : [],
+    payments: Array.isArray(parsed.payments) ? parsed.payments : fresh.payments,
+    activities: Array.isArray(parsed.activities) ? parsed.activities : fresh.activities,
+    contactMessages: Array.isArray(parsed.contactMessages) ? parsed.contactMessages : [],
+  };
 
-  parsed.students.forEach((s) => {
+  normalized.students.forEach((s) => {
     if (!s.accountStatus) s.accountStatus = 'Faol';
     if (!Array.isArray(s.completedModules)) s.completedModules = [];
     if (!Array.isArray(s.completedMaterialIds)) s.completedMaterialIds = [];
   });
-  parsed.groups.forEach((g) => {
+  normalized.groups.forEach((g) => {
     if (!g.status) g.status = 'Faol';
   });
 
-  if (!parsed.settings.locationReference) {
-    parsed.settings.locationReference = 'IT Center Oltinko‘l, Oltinko‘l tumani, Andijon viloyati, O‘zbekiston.';
+  if (!normalized.settings.locationReference) {
+    normalized.settings.locationReference = 'IT Center Oltinko‘l, Oltinko‘l tumani, Andijon viloyati, O‘zbekiston.';
   }
-  if (!parsed.settings.address) {
-    parsed.settings.address = 'IT Center Oltinko‘l, Oltinko‘l tumani, Andijon viloyati, O‘zbekiston.';
+  if (!normalized.settings.address) {
+    normalized.settings.address = 'IT Center Oltinko‘l, Oltinko‘l tumani, Andijon viloyati, O‘zbekiston.';
   }
-  if (!parsed.settings.logoUrl || parsed.settings.logoUrl === '/icon.svg') {
-    parsed.settings.logoUrl = '/assets/aistudio/photo_2026-06-20_16-53-33_6fe4b33c.jpg';
+  if (!normalized.settings.logoUrl || normalized.settings.logoUrl === '/icon.svg') {
+    normalized.settings.logoUrl = '/assets/aistudio/photo_2026-06-20_16-53-33_6fe4b33c.jpg';
   }
-  if (typeof parsed.settings.locationVerified !== 'boolean') {
-    parsed.settings.locationVerified =
-      typeof parsed.settings.lat === 'number' && typeof parsed.settings.lng === 'number';
+  if (typeof normalized.settings.locationVerified !== 'boolean') {
+    normalized.settings.locationVerified =
+      typeof normalized.settings.lat === 'number' && typeof normalized.settings.lng === 'number';
   }
-  if (!parsed.settings.phone || parsed.settings.phone === '+998 71 200 00 00') {
-    parsed.settings.phone = '+998 93 263 34 56';
+  if (!normalized.settings.phone || normalized.settings.phone === '+998 71 200 00 00') {
+    normalized.settings.phone = '+998 93 263 34 56';
   }
-  if (!parsed.settings.phone2) {
-    parsed.settings.phone2 = '+998 93 038 25 24';
+  if (!normalized.settings.phone2) {
+    normalized.settings.phone2 = '+998 93 038 25 24';
   }
-  if (!parsed.settings.telegramUrl) {
-    parsed.settings.telegramUrl = 'https://t.me/campus_AYTI_academy';
+  if (!normalized.settings.telegramUrl) {
+    normalized.settings.telegramUrl = 'https://t.me/campus_AYTI_academy';
   }
 
-  const hasLegacyCourses = parsed.courses.some(
+  const hasLegacyCourses = normalized.courses.some(
     (c) => c.id === 'crs-web' || c.id === 'crs-cyber' || c.id === 'crs-android',
   );
   if (hasLegacyCourses) {
-    parsed.courses = fresh.courses;
-    parsed.groups.forEach((g) => {
+    normalized.courses = fresh.courses;
+    normalized.groups.forEach((g) => {
       if (g.courseId === 'crs-web') g.courseId = 'crs-prog';
     });
-    parsed.students.forEach((s) => {
+    normalized.students.forEach((s) => {
       if (s.courseId === 'crs-web') s.courseId = 'crs-prog';
     });
-    parsed.grades.forEach((g) => {
+    normalized.grades.forEach((g) => {
       if (g.courseId === 'crs-web') g.courseId = 'crs-prog';
     });
-    parsed.materials.forEach((m) => {
+    normalized.materials.forEach((m) => {
       if (m.courseId === 'crs-web') m.courseId = 'crs-prog';
     });
   }
 
-  return parsed;
+  return normalized;
 }
 
 const db: CampusDatabase = loadDatabase();
 let saveQueue: Promise<void> = Promise.resolve();
 
 function persistDatabase(): Promise<void> {
+  if (!dbStorageWritable) {
+    console.warn('Database persistence skipped (storage not writable); keeping changes in memory.');
+    return Promise.resolve();
+  }
   const snapshot = JSON.stringify(db, null, 2);
   const writePromise = saveQueue
     .catch(() => {})
@@ -1461,7 +1539,7 @@ function persistDatabase(): Promise<void> {
       await fsp.rename(tmp, DB_FILE);
     });
   saveQueue = writePromise.catch((err) => {
-    console.error('Database persistence failed:', err);
+    console.error('Database persistence failed:', { dbFile: DB_FILE, error: err });
   });
   return writePromise;
 }
@@ -1802,6 +1880,31 @@ function checkRateLimit(key: string, maxRequests: number, windowMs: number): boo
 export async function createApp(options: { serveStatic?: boolean } = {}) {
   const app = express();
   app.set('trust proxy', 1);
+
+  // Express 4 does not catch rejected promises from async handlers; wrap route registration.
+  for (const method of ['get', 'post', 'put', 'patch', 'delete'] as const) {
+    const original = app[method].bind(app);
+    (app as unknown as Record<string, (...args: unknown[]) => unknown>)[method] = (
+      pathArg: unknown,
+      ...handlers: unknown[]
+    ) => {
+      const wrapped = handlers.map((h) => {
+        if (typeof h !== 'function' || h.length === 4) return h;
+        return (req: express.Request, res: express.Response, next: express.NextFunction) => {
+          try {
+            const result = (h as (...a: unknown[]) => unknown)(req, res, next);
+            if (result && typeof (result as Promise<unknown>).catch === 'function') {
+              (result as Promise<unknown>).catch(next);
+            }
+          } catch (err) {
+            next(err);
+          }
+        };
+      });
+      return original(pathArg as string, ...(wrapped as express.RequestHandler[]));
+    };
+  }
+
   const jsonParser = express.json({ limit: '20mb' });
   app.use((req, res, next) => {
     const reqWithBody = req as express.Request & { _body?: boolean; body?: unknown };
@@ -1876,10 +1979,35 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
     },
   );
 
+  // Health check endpoint for monitoring & deployment verification
+  app.get('/api/health', (_req, res) => {
+    res.json({
+      status: 'ok',
+      runtime: IS_VERCEL ? 'vercel-serverless' : 'node',
+      dbSource: dbLoadSource,
+      storageWritable: dbStorageWritable,
+      counts: {
+        courses: Array.isArray(db.courses) ? db.courses.length : 0,
+        teachers: Array.isArray(db.teachers) ? db.teachers.length : 0,
+        groups: Array.isArray(db.groups) ? db.groups.length : 0,
+        students: Array.isArray(db.students) ? db.students.length : 0,
+        news: Array.isArray(db.news) ? db.news.length : 0,
+      },
+    });
+  });
+
   // Public bootstrap
   app.get('/api/public/bootstrap', (_req, res) => {
     const today = new Date().toISOString().slice(0, 10);
-    const publicTeachers = db.teachers.map((t) => ({
+    const courses = Array.isArray(db.courses) ? db.courses : [];
+    const teachers = Array.isArray(db.teachers) ? db.teachers : [];
+    const news = Array.isArray(db.news) ? db.news : [];
+    const media = Array.isArray(db.media) ? db.media : [];
+    const projects = Array.isArray(db.projects) ? db.projects : [];
+    const students = Array.isArray(db.students) ? db.students : [];
+    const groups = Array.isArray(db.groups) ? db.groups : [];
+
+    const publicTeachers = teachers.map((t) => ({
       id: t.id,
       fullName: t.fullName,
       specialization: t.specialization,
@@ -1888,15 +2016,15 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
       avatarUrl: t.avatarUrl,
       technologies: Array.isArray(t.technologies) ? t.technologies : undefined,
     }));
-    const publishedNews = db.news
-      .filter((n) => n.status === 'published' && (!n.scheduledFor || n.scheduledFor <= today))
-      .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+    const publishedNews = news
+      .filter((n) => n && n.status === 'published' && (!n.scheduledFor || n.scheduledFor <= today))
+      .sort((a, b) => String(b.publishedAt || '').localeCompare(String(a.publishedAt || '')));
 
-    const publicProjects = db.projects
-      .filter((p) => p.isPublic)
+    const publicProjects = projects
+      .filter((p) => p && p.isPublic)
       .map((p) => {
-        const stu = db.students.find((s) => s.id === p.studentId);
-        const crs = stu ? db.courses.find((c) => c.id === stu.courseId) : null;
+        const stu = students.find((s) => s.id === p.studentId);
+        const crs = stu ? courses.find((c) => c.id === stu.courseId) : null;
         return {
           ...p,
           studentName: stu?.fullName || 'Talaba',
@@ -1904,18 +2032,20 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
         };
       });
 
+    const activeCourses = courses.filter((c) => c && c.isActive);
+
     res.json({
-      courses: db.courses.filter((c) => c.isActive),
+      courses: activeCourses,
       teachers: publicTeachers,
       news: publishedNews,
-      gallery: db.media.filter((m) => m.kind === 'image' || m.kind === 'video'),
+      gallery: media.filter((m) => m && (m.kind === 'image' || m.kind === 'video')),
       projects: publicProjects,
-      settings: db.settings,
+      settings: db.settings || {},
       stats: {
-        coursesCount: db.courses.filter((c) => c.isActive).length,
-        teachersCount: db.teachers.length,
-        studentsCount: db.students.length,
-        groupsCount: db.groups.length,
+        coursesCount: activeCourses.length,
+        teachersCount: teachers.length,
+        studentsCount: students.length,
+        groupsCount: groups.length,
       },
     });
   });
@@ -5444,7 +5574,12 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
           res.status(404).end();
           return;
         }
-        res.sendFile(path.join(distDir, 'index.html'));
+        res.sendFile(path.join(distDir, 'index.html'), (err) => {
+          if (err && !res.headersSent) {
+            console.error('Production SPA index.html missing or unreadable:', err);
+            res.status(503).send('Build output not found. Run npm run build first.');
+          }
+        });
       });
     }
   }

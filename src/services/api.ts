@@ -41,8 +41,21 @@ export async function apiRequest<T>(url: string, options: RequestInit = {}): Pro
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      if (res.status === 401 && token && url !== '/api/auth/login') {
+      const isLoginEndpoint =
+        url === '/api/auth/login' ||
+        url === '/api/auth/admin/login' ||
+        url === '/api/auth/teacher/login' ||
+        url === '/api/auth/student/login';
+      if (res.status === 401 && token && !isLoginEndpoint) {
         memoryToken = null;
+      }
+      if (res.status >= 500) {
+        console.error('API server error:', {
+          url,
+          status: res.status,
+          contentType: res.headers.get('content-type'),
+          message: data.error || null,
+        });
       }
       throw new ApiError(data.error || `Server xatoligi (${res.status})`, res.status);
     }
