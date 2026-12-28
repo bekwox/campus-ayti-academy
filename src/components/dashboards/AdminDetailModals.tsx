@@ -552,22 +552,27 @@ export const ContactMessageDetailModal: React.FC<{
         </span>
         <span
           className={`rounded px-2.5 py-0.5 font-semibold ${
-            messageItem.status === 'Javob berilgan'
+            messageItem.status === 'Javob berildi' || messageItem.status === 'Javob berilgan'
               ? 'bg-emerald-500/15 text-emerald-500'
-              : messageItem.status === "Ko'rib chiqilgan"
+              : messageItem.status === "Ko'rib chiqilmoqda" ||
+                  messageItem.status === "Ko'rib chiqilgan"
                 ? 'bg-[#1677FF]/15 text-[#1677FF] dark:text-[#00E5FF]'
                 : 'bg-amber-500/15 text-amber-500'
           }`}
         >
-          {messageItem.status}
+          {messageItem.status === "Ko'rib chiqilmoqda"
+            ? 'Ko‘rib chiqilmoqda'
+            : messageItem.status === 'Javob berilgan'
+              ? 'Javob berildi'
+              : messageItem.status}
         </span>
       </div>
 
       <div className="rounded-xl border border-slate-200 dark:border-[#1677FF]/25 bg-slate-50 dark:bg-[#050B18] p-4 space-y-2 text-xs">
         <div className="flex flex-wrap items-center gap-3">
           <a
-            href={`tel:${messageItem.phone.replace(/\s+/g, '')}`}
-            className="inline-flex items-center gap-1 font-mono font-semibold text-[#1677FF] dark:text-[#00E5FF] hover:underline"
+            href={`tel:${messageItem.phone.replace(/[^\d+]/g, '')}`}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#1677FF]/10 px-2.5 py-1 font-mono font-semibold text-[#1677FF] dark:text-[#00E5FF] hover:bg-[#1677FF]/20 transition-colors"
           >
             <Phone className="h-3.5 w-3.5" />
             {messageItem.phone}
@@ -575,7 +580,7 @@ export const ContactMessageDetailModal: React.FC<{
           <button
             type="button"
             onClick={() => onCopyPhone(messageItem.phone)}
-            className="inline-flex items-center gap-1 rounded border border-slate-300 dark:border-[#1677FF]/40 px-2 py-0.5 text-[11px]"
+            className="inline-flex items-center gap-1 rounded border border-slate-300 dark:border-[#1677FF]/40 px-2 py-1 text-[11px]"
           >
             <Copy className="h-3 w-3" />
             {copiedPhone === messageItem.phone ? 'Nusxalandi' : 'Nusxalash'}
@@ -594,31 +599,31 @@ export const ContactMessageDetailModal: React.FC<{
 
       <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
         <div className="flex flex-wrap items-center gap-2">
-          {messageItem.status !== "Ko'rib chiqilgan" && (
+          {messageItem.status !== "Ko'rib chiqilmoqda" && (
             <button
               type="button"
               disabled={busy}
               onClick={async () => {
-                await onUpdateStatus(messageItem.id, "Ko'rib chiqilgan");
+                await onUpdateStatus(messageItem.id, "Ko'rib chiqilmoqda");
                 onClose();
               }}
-              className="rounded-lg border border-[#1677FF]/45 px-3 py-1.5 text-xs font-semibold text-[#1677FF] dark:text-[#00E5FF] disabled:opacity-50"
+              className="rounded-lg border border-[#1677FF]/45 px-3 py-1.5 text-xs font-semibold text-[#1677FF] dark:text-[#00E5FF] hover:bg-[#1677FF]/10 disabled:opacity-50"
             >
-              Ko‘rib chiqilgan
+              Ko‘rib chiqilmoqda
             </button>
           )}
-          {messageItem.status !== 'Javob berilgan' && (
+          {messageItem.status !== 'Javob berildi' && messageItem.status !== 'Javob berilgan' && (
             <button
               type="button"
               disabled={busy}
               onClick={async () => {
-                await onUpdateStatus(messageItem.id, 'Javob berilgan');
+                await onUpdateStatus(messageItem.id, 'Javob berildi');
                 onClose();
               }}
               className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
             >
               <Check className="h-3.5 w-3.5" />
-              Javob berilgan
+              Javob berildi
             </button>
           )}
         </div>

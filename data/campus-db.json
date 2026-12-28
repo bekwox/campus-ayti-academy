@@ -179,7 +179,7 @@
       "specialization": "Sun'iy intellekt va Software Development",
       "bio": "4 yillik tajribaga ega ML muhandis. Python, JavaScript (JS), SQL, Django arxitekturasi va kompyuter ko‘rish tizimlari bo‘yicha mentor.",
       "experienceYears": 4,
-      "avatarUrl": "",
+      "avatarUrl": "/assets/aistudio/______________2026-12-27_231756_06594223.png",
       "technologies": [
         "Python",
         "JavaScript (JS)",
@@ -202,7 +202,7 @@
       "specialization": "Frontend dasturchi va UX/UI dizayner",
       "bio": "3 yillik tajribaga ega mutaxassis. Frontend dasturlash, grafik dizayn va robototexnika yo‘nalishlari bo‘yicha mentor.",
       "experienceYears": 3,
-      "avatarUrl": "",
+      "avatarUrl": "/assets/aistudio/photo_2026-12-28_09-28-55_e0c5bbd2.jpg",
       "technologies": [
         "Frontend",
         "UX/UI Design",
@@ -502,7 +502,7 @@
     "aboutText": "CAMPUS AYTI ACADEMY — zamonaviy texnologiyalar va xalqaro IT ta'lim standartlarini birlashtirgan akademiya. Har bir tinglovchi amaliyotchi mentorlar rahbarligida real loyihalar yaratadi va shaxsiy AI yordamchisi ko‘magida rivojlanadi.",
     "phone": "+998 93 263 34 56",
     "email": "info@campus.uz",
-    "workingHours": "Dushanba – Shanba · 09:00 – 21:00",
+    "workingHours": "Dushanba – Shanba · 08:00 – 19:00",
     "address": "IT Center Oltinko‘l, Oltinko‘l tumani, Andijon viloyati, O‘zbekiston.",
     "lat": null,
     "lng": null,
@@ -734,5 +734,25 @@
       "createdAt": "2026-12-16T18:04:44.275Z"
     }
   ],
-  "contactMessages": []
+  "contactMessages": [],
+  "leadership": [
+    {
+      "id": "lead-nursaid",
+      "fullName": "Nasirdinov Nursaid",
+      "role": "CAMPUS AYTI ACADEMY asoschisi",
+      "description": "Campus IT Akademiyasi asoschisi. 60 ga yaqin o‘quvchining ta’lim olishi va sun’iy intellekt vositalari bilan ishlash yo‘nalishining rivojlanishiga rahbarlik qiladi.",
+      "focusAreas": [
+        "Innovatsion ta’limga e’tibor",
+        "AI vositalari bilan ishlash",
+        "Yoshlarni IT sohasiga yo‘naltirish"
+      ],
+      "photoUrl": "/assets/aistudio/______________2026-12-27_212156_9867ff9b.png",
+      "workingHours": "",
+      "telegramHandle": "@Nursaid_inno",
+      "telegramUrl": "https://t.me/Nursaid_inno",
+      "sortOrder": 1,
+      "createdAt": "2026-12-27T18:32:45.111Z",
+      "updatedAt": "2026-12-27T18:32:45.111Z"
+    }
+  ]
 }

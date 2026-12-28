@@ -309,6 +309,7 @@ export interface Application {
   age?: number;
   birthDate?: string;
   courseId: string;
+  groupId?: string;
   preferredSchedule: string;
   notes: string;
   status: 'Kutilmoqda' | "Ko'rib chiqilmoqda" | 'Tasdiqlangan' | 'Rad etilgan';
@@ -324,7 +325,7 @@ export interface ContactMessage {
   email?: string;
   subject: string;
   message: string;
-  status: 'Yangi' | "Ko'rib chiqilgan" | 'Javob berilgan';
+  status: 'Yangi' | "Ko'rib chiqilmoqda" | "Ko'rib chiqilgan" | 'Javob berildi' | 'Javob berilgan';
   createdAt: string;
 }
 
@@ -372,9 +373,33 @@ export interface AcademySettings {
   lng: number | null;
 }
 
+export interface LeadershipMember {
+  id: string;
+  fullName: string;
+  role: string;
+  description: string;
+  focusAreas: string[];
+  photoUrl: string;
+  workingHours?: string;
+  telegramHandle?: string;
+  telegramUrl?: string;
+  sortOrder?: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface PublicGroup {
+  id: string;
+  name: string;
+  courseId: string;
+  scheduleSummary: string;
+}
+
 export interface PublicBootstrapData {
   courses: Course[];
   teachers: PublicTeacher[];
+  groups?: PublicGroup[];
+  leadership?: LeadershipMember[];
   news: NewsArticle[];
   gallery: MediaAsset[];
   projects: StudentProject[];

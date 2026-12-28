@@ -285,6 +285,7 @@ interface ApplicationRecord {
   age?: number;
   birthDate?: string;
   courseId: string;
+  groupId?: string;
   preferredSchedule: string;
   notes: string;
   status: 'Kutilmoqda' | "Ko'rib chiqilmoqda" | 'Tasdiqlangan' | 'Rad etilgan';
@@ -300,7 +301,7 @@ interface ContactMessageRecord {
   email?: string;
   subject: string;
   message: string;
-  status: 'Yangi' | "Ko'rib chiqilgan" | 'Javob berilgan';
+  status: 'Yangi' | "Ko'rib chiqilmoqda" | "Ko'rib chiqilgan" | 'Javob berildi' | 'Javob berilgan';
   createdAt: string;
 }
 
@@ -348,6 +349,21 @@ interface SettingsRecord {
   lng: number | null;
 }
 
+interface LeadershipMemberRecord {
+  id: string;
+  fullName: string;
+  role: string;
+  description: string;
+  focusAreas: string[];
+  photoUrl: string;
+  workingHours?: string;
+  telegramHandle?: string;
+  telegramUrl?: string;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 interface CampusDatabase {
   demoSetup: {
     initialized: boolean;
@@ -356,6 +372,7 @@ interface CampusDatabase {
   users: UserRecord[];
   courses: CourseRecord[];
   teachers: TeacherRecord[];
+  leadership: LeadershipMemberRecord[];
   groups: GroupRecord[];
   students: StudentRecord[];
   schedules: ScheduleRecord[];
@@ -376,6 +393,48 @@ interface CampusDatabase {
   notifications: NotificationRecord[];
   media: MediaRecord[];
   settings: SettingsRecord;
+}
+
+function createDefaultLeadership(now = new Date().toISOString()): LeadershipMemberRecord[] {
+  return [
+    {
+      id: 'lead-nursaid',
+      fullName: 'Nasirdinov Nursaid',
+      role: 'CAMPUS AYTI ACADEMY asoschisi',
+      description:
+        "Campus IT Akademiyasi asoschisi. 60 ga yaqin o‘quvchining ta’lim olishi va sun’iy intellekt vositalari bilan ishlash yo‘nalishining rivojlanishiga rahbarlik qiladi.",
+      focusAreas: [
+        "Innovatsion ta’limga e’tibor",
+        'AI vositalari bilan ishlash',
+        "Yoshlarni IT sohasiga yo‘naltirish",
+      ],
+      photoUrl: '/assets/aistudio/______________2026-12-27_212156_9867ff9b.png',
+      workingHours: '',
+      telegramHandle: '@Nursaid_inno',
+      telegramUrl: 'https://t.me/Nursaid_inno',
+      sortOrder: 1,
+      createdAt: now,
+      updatedAt: now,
+    },
+  ];
+}
+
+function formatUzDateTime(iso: string): { date: string; time: string } {
+  const dt = new Date(iso);
+  const safeDate = Number.isNaN(dt.getTime()) ? new Date() : dt;
+  const date = new Intl.DateTimeFormat('uz-UZ', {
+    timeZone: 'Asia/Tashkent',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(safeDate);
+  const time = new Intl.DateTimeFormat('uz-UZ', {
+    timeZone: 'Asia/Tashkent',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(safeDate);
+  return { date, time };
 }
 
 const IS_VERCEL = Boolean(process.env.VERCEL || process.env.VERCEL_ENV);
@@ -656,7 +715,7 @@ function createInitialDatabase(): CampusDatabase {
       specialization: "Sun'iy intellekt va Software Development",
       bio: '4 yillik tajribaga ega ML muhandis. Python, JavaScript (JS), SQL, Django arxitekturasi va kompyuter ko‘rish tizimlari bo‘yicha mentor.',
       experienceYears: 4,
-      avatarUrl: '',
+      avatarUrl: '/assets/aistudio/______________2026-12-27_231756_06594223.png',
       technologies: ['Python', 'JavaScript (JS)', 'SQL', 'Django', 'Computer Vision'],
       assignedCourseIds: ['crs-ai', 'crs-prog'],
       createdAt: now,
@@ -669,7 +728,7 @@ function createInitialDatabase(): CampusDatabase {
       specialization: 'Frontend dasturchi va UX/UI dizayner',
       bio: '3 yillik tajribaga ega mutaxassis. Frontend dasturlash, grafik dizayn va robototexnika yo‘nalishlari bo‘yicha mentor.',
       experienceYears: 3,
-      avatarUrl: '',
+      avatarUrl: '/assets/aistudio/photo_2026-12-28_09-28-55_e0c5bbd2.jpg',
       technologies: ['Frontend', 'UX/UI Design', 'Graphic Design', 'Robotics'],
       assignedCourseIds: ['crs-prog', 'crs-graphic', 'crs-robo', 'crs-english'],
       createdAt: now,
@@ -1344,7 +1403,7 @@ function createInitialDatabase(): CampusDatabase {
     phone2: '+998 93 038 25 24',
     telegramUrl: 'https://t.me/campus_AYTI_academy',
     email: 'info@campus.uz',
-    workingHours: 'Dushanba – Shanba · 09:00 – 21:00',
+    workingHours: 'Dushanba – Shanba · 08:00 – 19:00',
     address: 'IT Center Oltinko‘l, Oltinko‘l tumani, Andijon viloyati, O‘zbekiston.',
     locationReference: 'IT Center Oltinko‘l, Oltinko‘l tumani, Andijon viloyati, O‘zbekiston.',
     locationVerified: false,
@@ -1357,6 +1416,7 @@ function createInitialDatabase(): CampusDatabase {
     users,
     courses,
     teachers,
+    leadership: createDefaultLeadership(now),
     groups,
     students,
     schedules,
@@ -1441,6 +1501,7 @@ function loadDatabase(): CampusDatabase {
     users: Array.isArray(parsed.users) ? parsed.users : fresh.users,
     courses: Array.isArray(parsed.courses) ? parsed.courses : fresh.courses,
     teachers: Array.isArray(parsed.teachers) ? parsed.teachers : fresh.teachers,
+    leadership: Array.isArray(parsed.leadership) ? parsed.leadership : createDefaultLeadership(),
     groups: Array.isArray(parsed.groups) ? parsed.groups : fresh.groups,
     students: Array.isArray(parsed.students) ? parsed.students : fresh.students,
     schedules: Array.isArray(parsed.schedules) ? parsed.schedules : fresh.schedules,
@@ -1845,16 +1906,40 @@ function requireRole(...roles: UserRole[]) {
   };
 }
 
-const aiClient = process.env.GEMINI_API_KEY
-  ? new GoogleGenAI({
-      apiKey: process.env.GEMINI_API_KEY,
-      httpOptions: {
-        headers: {
-          'User-Agent': 'aistudio-build',
-        },
+let cachedAiKey = '';
+let cachedAiClient: GoogleGenAI | null = null;
+
+function getAiClient(): GoogleGenAI | null {
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+  if (!apiKey) return null;
+  if (cachedAiClient && cachedAiKey === apiKey) {
+    return cachedAiClient;
+  }
+  cachedAiKey = apiKey;
+  cachedAiClient = new GoogleGenAI({
+    apiKey,
+    httpOptions: {
+      headers: {
+        'User-Agent': 'aistudio-build',
       },
-    })
-  : null;
+    },
+  });
+  return cachedAiClient;
+}
+
+async function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('AI_REQUEST_TIMEOUT')), ms);
+      }),
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 const rateBuckets = new Map<string, { count: number; resetAt: number }>();
 
@@ -2034,9 +2119,24 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
 
     const activeCourses = courses.filter((c) => c && c.isActive);
 
+    const leadership = (Array.isArray(db.leadership) ? db.leadership : createDefaultLeadership())
+      .slice()
+      .sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
+
+    const publicGroups = groups
+      .filter((g) => g && (!g.status || g.status !== 'Yakunlangan'))
+      .map((g) => ({
+        id: g.id,
+        name: g.name,
+        courseId: g.courseId,
+        scheduleSummary: g.scheduleSummary || '',
+      }));
+
     res.json({
       courses: activeCourses,
       teachers: publicTeachers,
+      groups: publicGroups,
+      leadership,
       news: publishedNews,
       gallery: media.filter((m) => m && (m.kind === 'image' || m.kind === 'video')),
       projects: publicProjects,
@@ -2069,7 +2169,8 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
       return;
     }
 
-    const { fullName, phone, email, age, birthDate, courseId, preferredSchedule, notes } = req.body || {};
+    const { fullName, phone, email, age, birthDate, courseId, groupId, preferredSchedule, notes } =
+      req.body || {};
     const phoneDigits = typeof phone === 'string' ? phone.replace(/\D/g, '') : '';
     if (
       typeof fullName !== 'string' ||
@@ -2085,6 +2186,11 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
 
     if (typeof email === 'string' && email.trim() && !EMAIL_REGEX.test(email.trim())) {
       res.status(400).json({ error: "Email manzili noto'g'ri formatda." });
+      return;
+    }
+
+    if (typeof groupId === 'string' && groupId.trim() && !db.groups.some((g) => g.id === groupId)) {
+      res.status(400).json({ error: 'Tanlangan guruh topilmadi.' });
       return;
     }
 
@@ -2121,6 +2227,7 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
       age: parsedAge,
       birthDate: typeof birthDate === 'string' && birthDate ? birthDate.slice(0, 20) : undefined,
       courseId,
+      groupId: typeof groupId === 'string' && groupId.trim() ? groupId.trim() : undefined,
       preferredSchedule: String(preferredSchedule || 'Kunduzgi').slice(0, 80),
       notes: String(notes || '').slice(0, 600),
       status: 'Kutilmoqda',
@@ -2129,11 +2236,12 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
     db.applications.unshift(record);
 
     const course = db.courses.find((c) => c.id === courseId);
+    const { date, time } = formatUzDateTime(now);
     db.notifications.unshift({
       id: `ntf-${crypto.randomUUID().slice(0, 8)}`,
       targetRole: 'admin',
-      title: 'Yangi qabul arizasi keldi',
-      message: `${record.fullName} (${record.phone}) — "${course?.title || 'Kurs'}" yo'nalishiga ariza topshirdi.`,
+      title: 'Yangi ro‘yxatdan o‘tish (Yangi ariza)',
+      message: `${record.fullName} · ${record.phone} · Kurs: "${course?.title || 'Kurs'}" · ${date} ${time} · Holat: Yangi`,
       type: 'info',
       isReadBy: [],
       createdAt: now,
@@ -2231,16 +2339,17 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
     };
 
     db.contactMessages.unshift(record);
+    const { date, time } = formatUzDateTime(now);
     db.notifications.unshift({
       id: `ntf-${crypto.randomUUID().slice(0, 8)}`,
       targetRole: 'admin',
-      title: 'Yangi aloqa xabari keldi',
-      message: `${record.fullName} (${record.phone}) — "${record.subject}" mavzusida xabar yubordi.`,
+      title: 'Yangi murojaat keldi',
+      message: `${record.fullName} (${record.phone}) · "${record.subject}" · ${date} ${time} · Holat: Yangi`,
       type: 'info',
       isReadBy: [],
       createdAt: now,
     });
-    logActivity(record.fullName, 'Aloqa formasi orqali xabar yubordi', record.subject);
+    logActivity(record.fullName, 'Yangi murojaat yubordi', record.subject);
 
     await persistDatabase();
     res.status(201).json({ contactMessage: record });
@@ -2661,25 +2770,52 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
       return;
     }
 
-    const { fullName, email, phone, courseId, password } = req.body || {};
+    const { fullName, email, phone, courseId, groupId, password } = req.body || {};
+    const phoneDigits = typeof phone === 'string' ? phone.replace(/\D/g, '') : '';
+    const hasEmailInput = typeof email === 'string' && email.trim().length > 0;
     if (
       typeof fullName !== 'string' ||
       fullName.trim().length < 3 ||
-      typeof email !== 'string' ||
-      !EMAIL_REGEX.test(email.trim()) ||
       typeof password !== 'string' ||
-      password.length < 6
+      password.length < 6 ||
+      (!hasEmailInput && phoneDigits.length < 9)
     ) {
-      res.status(400).json({ error: "F.I.O., to'g'ri email va kamida 6 belgili parol kiriting." });
+      res.status(400).json({
+        error: "Ism-familiya, to'g'ri telefon raqami (kamida 9 ta raqam) va kamida 6 belgili parol kiriting.",
+      });
       return;
     }
 
-    const cleanEmail = email.trim().toLowerCase().slice(0, 120);
+    if (hasEmailInput && !EMAIL_REGEX.test(email.trim())) {
+      res.status(400).json({ error: "Email manzili noto'g'ri formatda." });
+      return;
+    }
+
+    const cleanPhone = String(phone || '+998').trim().slice(0, 40);
+    const cleanEmail = hasEmailInput
+      ? email.trim().toLowerCase().slice(0, 120)
+      : `talaba.${phoneDigits.slice(-12)}@campus.uz`;
+
     if (
       db.users.some((u) => u.email.toLowerCase() === cleanEmail) ||
       db.students.some((s) => s.email.toLowerCase() === cleanEmail)
     ) {
-      res.status(409).json({ error: "Ushbu email bilan hisob allaqachon ro'yxatdan o'tgan." });
+      res.status(409).json({
+        error: hasEmailInput
+          ? "Ushbu email bilan hisob allaqachon ro'yxatdan o'tgan."
+          : "Ushbu telefon raqami bilan hisob allaqachon ro'yxatdan o'tgan.",
+      });
+      return;
+    }
+
+    if (
+      !hasEmailInput &&
+      phoneDigits.length >= 9 &&
+      db.students.some((s) => s.phone.replace(/\D/g, '') === phoneDigits)
+    ) {
+      res.status(409).json({
+        error: "Ushbu telefon raqami bilan hisob allaqachon ro'yxatdan o'tgan.",
+      });
       return;
     }
 
@@ -2688,9 +2824,18 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
       return;
     }
 
+    if (typeof groupId === 'string' && groupId.trim() && !db.groups.some((g) => g.id === groupId)) {
+      res.status(400).json({ error: 'Tanlangan guruh topilmadi.' });
+      return;
+    }
+
     const targetCourse = db.courses.find((c) => c.id === courseId) || db.courses[0];
     const targetGroup =
-      db.groups.find((g) => g.courseId === targetCourse?.id) || db.groups[0];
+      (typeof groupId === 'string' && groupId.trim()
+        ? db.groups.find((g) => g.id === groupId.trim())
+        : undefined) ||
+      db.groups.find((g) => g.courseId === targetCourse?.id) ||
+      db.groups[0];
 
     const now = new Date().toISOString();
     const studentId = `stu-${crypto.randomUUID().slice(0, 8)}`;
@@ -2699,7 +2844,7 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
       studentCode: `CMP-2026-${String(db.students.length + 1).padStart(3, '0')}`,
       fullName: fullName.trim().slice(0, 120),
       email: cleanEmail,
-      phone: String(phone || '+998').trim().slice(0, 40),
+      phone: cleanPhone,
       birthDate: '2005-01-01',
       courseId: targetCourse?.id || '',
       groupId: targetGroup?.id || '',
@@ -2722,7 +2867,18 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
       createdAt: now,
     };
     db.users.push(user);
-    logActivity(student.fullName, "Yangi talaba hisobi yaratildi", targetCourse?.title || 'Kurs');
+
+    const { date, time } = formatUzDateTime(now);
+    db.notifications.unshift({
+      id: `ntf-${crypto.randomUUID().slice(0, 8)}`,
+      targetRole: 'admin',
+      title: 'Yangi talaba ro‘yxatdan o‘tdi',
+      message: `${student.fullName} · ${student.phone} · Kurs: "${targetCourse?.title || 'Kurs'}" · ${date} ${time} · Holat: Yangi`,
+      type: 'success',
+      isReadBy: [],
+      createdAt: now,
+    });
+    logActivity(student.fullName, 'Yangi talaba hisobi yaratildi', targetCourse?.title || 'Kurs');
 
     await persistDatabase();
     const token = setSessionCookie(req, res, user);
@@ -2924,11 +3080,12 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
   });
 
   app.get('/api/ai/status', (_req, res) => {
+    const client = getAiClient();
     res.json({
-      configured: Boolean(aiClient),
-      message: aiClient
+      configured: Boolean(client),
+      message: client
         ? "CAMPUS AI o'quv yordamchisi faol."
-        : "AI yordamchisi hozircha sozlanmagan: GEMINI_API_KEY muhit o'zgaruvchisi kiritilmagan.",
+        : "AI yordamchisi hozircha sozlanmagan: server muhitida GEMINI_API_KEY kiritilmagan.",
     });
   });
 
@@ -2941,80 +3098,155 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
       });
       return;
     }
-    if (!aiClient) {
+
+    const client = getAiClient();
+    if (!client) {
       res.status(503).json({
         error:
-          "GEMINI_API_KEY sozlanmagan. AI yordamchisi ishlashi uchun Settings > Secrets bo'limida GEMINI_API_KEY kiriting.",
+          "AI xizmati sozlanmagan: server muhitida GEMINI_API_KEY kiritilmagan. Settings > Secrets yoki Vercel Environment Variables bo‘limida GEMINI_API_KEY ni sozlang.",
       });
       return;
     }
+
     const { message, history, mode, topic, codeContext } = req.body || {};
     if (typeof message !== 'string' || message.trim().length === 0) {
       res.status(400).json({ error: 'Savol matnini kiriting.' });
       return;
     }
+    const cleanMessage = message.trim().slice(0, 4000);
+    const cleanCode =
+      typeof codeContext === 'string' && codeContext.trim()
+        ? codeContext.trim().slice(0, 6000)
+        : '';
 
     const safeHistory = Array.isArray(history)
-      ? history.slice(-8).map((h: { role?: string; text?: string }) => ({
-          role: h.role === 'model' ? 'model' : 'user',
-          parts: [{ text: String(h.text || '').slice(0, 2000) }],
-        }))
+      ? history
+          .slice(-10)
+          .filter(
+            (h): h is { role?: string; text?: string } =>
+              Boolean(h) && typeof h === 'object' && typeof h.text === 'string' && h.text.trim().length > 0,
+          )
+          .map((h) => ({
+            role: h.role === 'model' ? 'model' : 'user',
+            text: String(h.text).trim().slice(0, 2500),
+          }))
       : [];
 
     const modeHint =
       mode === 'explain-error'
-        ? "Talaba kodidagi xatolarni aniqlang, nima uchun xato yuz berganini O'zbek tilida tushuntiring va to'g'rilangan kod misolini bering."
+        ? "Talaba kodidagi xatolarni aniq toping, nima uchun xato yuz berganini sodda O'zbek tilida tushuntiring va to'g'rilangan kod misolini ```til ... ``` blokida bering."
         : mode === 'practice'
-          ? "Talaba darajasiga mos 2-3 ta amaliy mashq yoki kichik kodlash topshirig'i yarating, kutilayotgan natijani va qisqa maslahatni O'zbek tilida yozing."
-          : "Savolga aniq, bosqichma-bosqich, misollar bilan O'zbek tilida javob bering.";
+          ? "Talaba darajasiga mos 2-3 ta amaliy mashq yoki kichik kodlash topshirig'i yarating, kutilayotgan natija va bosqichma-bosqich maslahatlarni O'zbek tilida yozing."
+          : "Savolga sodda, bosqichma-bosqich, amaliy kod misollari (```til ... ```) bilan O'zbek tilida javob bering.";
 
-    const topicHint = topic ? `Fokus yo'nalishi: ${String(topic).slice(0, 60)}.` : '';
-    const fullUserPrompt = codeContext
-      ? `${message.trim().slice(0, 1500)}\n\nKod matni:\n\`\`\`\n${String(codeContext).slice(0, 3000)}\n\`\`\``
-      : message.trim().slice(0, 2000);
+    const topicHint =
+      typeof topic === 'string' && topic.trim()
+        ? `Fokus yo'nalishi: ${topic.trim().slice(0, 60)}.`
+        : '';
+
+    const fullUserPrompt = cleanCode
+      ? `${cleanMessage}\n\nKod matni:\n\`\`\`\n${cleanCode}\n\`\`\``
+      : cleanMessage;
+
+    const systemInstruction = [
+      "Siz CAMPUS AYTI ACADEMY (IT Center Oltinko‘l, Andijon viloyati) rasmiy AI ustoz va o'quv yordamchisisiz.",
+      "Yo'nalishlaringiz: HTML, CSS, JavaScript, TypeScript, Python, kod xatolarini topish va tushuntirish, Sun'iy intellekt, Robototexnika va Grafik dizayn.",
+      topicHint,
+      modeHint,
+      "Har doim O'zbek tilida (lotin alifbosida), do'stona, sodda, tartibli (sarlavha, ro'yxat, kod bloklari bilan) javob bering.",
+      "O'quvchiga tushunarli bo'lishi uchun bosqichma-bosqich tushuntiring.",
+    ]
+      .filter(Boolean)
+      .join(' ');
+
+    const interactionInput =
+      safeHistory.length > 0
+        ? [
+            ...safeHistory.map((turn) =>
+              turn.role === 'model'
+                ? { type: 'model_output' as const, content: [{ type: 'text' as const, text: turn.text }] }
+                : { type: 'user_input' as const, content: [{ type: 'text' as const, text: turn.text }] },
+            ),
+            { type: 'user_input' as const, content: [{ type: 'text' as const, text: fullUserPrompt }] },
+          ]
+        : fullUserPrompt;
+
+    const callModel = () =>
+      withTimeout(
+        client.interactions.create({
+          model: 'gemini-3.5-flash-lite',
+          input: interactionInput,
+          system_instruction: systemInstruction,
+          generation_config: { thinking_level: 'minimal' },
+          store: false,
+        }),
+        28000,
+      );
 
     try {
-      const systemInstruction = `Siz CAMPUS AYTI ACADEMY (IT Center Oltinko‘l, Andijon viloyati) rasmiy AI o'quv yordamchisisiz. Yo'nalishlaringiz: Dasturlash, HTML, CSS, JavaScript, TypeScript, Python, Sun'iy intellekt, Robototexnika va Grafik dizayn. ${topicHint} ${modeHint} Faqat O'zbek tilida (lotin alifbosida) tartibli, tushunarli va amaliy javob bering.`;
-      const contents = [
-        ...safeHistory,
-        { role: 'user', parts: [{ text: fullUserPrompt }] },
-      ];
-
-      let response;
+      let interaction;
       try {
-        response = await aiClient.models.generateContent({
-          model: 'gemini-4-hydrogen',
-          contents,
-          config: { systemInstruction },
-        });
-      } catch (primaryErr) {
-        const errMsg = primaryErr instanceof Error ? primaryErr.message : String(primaryErr);
-        if (errMsg.includes('503') || errMsg.includes('UNAVAILABLE') || errMsg.includes('429')) {
-          response = await aiClient.models.generateContent({
-            model: 'gemini-3.1-flash-lite',
-            contents,
-            config: { systemInstruction },
-          });
-        } else {
-          throw primaryErr;
-        }
+        interaction = await callModel();
+      } catch (firstErr) {
+        const firstMsg = firstErr instanceof Error ? firstErr.message : String(firstErr);
+        const isTransient =
+          firstMsg.includes('503') ||
+          firstMsg.includes('UNAVAILABLE') ||
+          firstMsg.includes('429') ||
+          firstMsg.includes('RESOURCE_EXHAUSTED');
+        if (!isTransient) throw firstErr;
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        interaction = await callModel();
       }
 
-      const reply = response.text;
+      const reply = (interaction.output_text || '').trim();
       if (!reply) {
-        res.status(502).json({ error: "AI modelidan bo'sh javob qaytdi." });
+        res.status(502).json({ error: "AI modelidan bo'sh javob qaytdi. Iltimos, qayta urinib ko'ring." });
         return;
       }
       res.json({ reply });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'AI xizmatida xatolik yuz berdi.';
-      if (msg.includes('503') || msg.includes('UNAVAILABLE') || msg.includes('429')) {
-        res.status(503).json({
-          error: "AI xizmati hozir yuqori yuklama ostida. Bir necha soniyadan so'ng qayta urinib ko'ring.",
+      const status =
+        err && typeof err === 'object' && 'status' in err ? Number((err as { status?: unknown }).status) : 0;
+      const rawMsg = err instanceof Error ? err.message : String(err);
+      console.error('[ai] Gemini request failed:', { status, code: rawMsg.slice(0, 120) });
+
+      if (rawMsg === 'AI_REQUEST_TIMEOUT') {
+        res.status(504).json({
+          error: "AI javobi kutilganidan uzoq davom etdi. Qayta urinib ko‘ring.",
         });
         return;
       }
-      res.status(500).json({ error: msg });
+      if (
+        status === 400 && rawMsg.includes('API_KEY') ||
+        status === 401 ||
+        status === 403 ||
+        rawMsg.includes('API_KEY_INVALID') ||
+        rawMsg.includes('PERMISSION_DENIED')
+      ) {
+        res.status(503).json({
+          error:
+            "GEMINI_API_KEY yaroqsiz yoki ruxsat etilmagan. Settings > Secrets yoki Vercel Environment Variables bo‘limidagi kalitni tekshiring.",
+        });
+        return;
+      }
+      if (status === 429 || rawMsg.includes('RESOURCE_EXHAUSTED')) {
+        res.status(429).json({
+          error:
+            "AI so‘rovlar limiti vaqtincha tugadi yoki xizmat band. Biroz kutib qayta urinib ko‘ring.",
+        });
+        return;
+      }
+      if (status === 503 || rawMsg.includes('UNAVAILABLE')) {
+        res.status(503).json({
+          error:
+            "AI xizmati hozir yuqori yuklama ostida. Bir necha soniyadan so‘ng qayta urinib ko‘ring.",
+        });
+        return;
+      }
+      res.status(502).json({
+        error: "AI bilan bog‘lanishda xatolik yuz berdi. Birozdan so‘ng qayta urinib ko‘ring.",
+      });
     }
   });
 
@@ -4406,6 +4638,9 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
     res.json({
       students,
       teachers,
+      leadership: (Array.isArray(db.leadership) ? db.leadership : [])
+        .slice()
+        .sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99)),
       courses,
       groups,
       schedules,
@@ -5231,6 +5466,7 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
     if (decision === 'Tasdiqlangan') {
       const targetGroup =
         db.groups.find((g) => g.id === groupId) ||
+        (appRecord.groupId ? db.groups.find((g) => g.id === appRecord.groupId) : undefined) ||
         db.groups.find((g) => g.courseId === appRecord.courseId) ||
         db.groups[0];
 
@@ -5287,12 +5523,18 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
       return;
     }
     const { status } = req.body || {};
-    if (status !== 'Yangi' && status !== "Ko'rib chiqilgan" && status !== 'Javob berilgan') {
+    if (
+      status !== 'Yangi' &&
+      status !== "Ko'rib chiqilmoqda" &&
+      status !== "Ko'rib chiqilgan" &&
+      status !== 'Javob berildi' &&
+      status !== 'Javob berilgan'
+    ) {
       res.status(400).json({ error: "Holat noto'g'ri." });
       return;
     }
     item.status = status;
-    logActivity(authUser.fullName, `Aloqa xabari holati: ${status}`, item.fullName);
+    logActivity(authUser.fullName, `Murojaat holati: ${status}`, item.fullName);
     await persistDatabase();
     res.json({ contactMessage: item });
   });
@@ -5306,6 +5548,118 @@ export async function createApp(options: { serveStatic?: boolean } = {}) {
     }
     const [removed] = db.contactMessages.splice(idx, 1);
     logActivity(authUser.fullName, "Aloqa xabarini o'chirdi", removed.fullName);
+    await persistDatabase();
+    res.json({ ok: true });
+  });
+
+  // Admin Leadership CRUD (Rahbariyatimiz)
+  app.post('/api/admin/leadership', requireRole('admin'), async (req, res) => {
+    const authUser = (req as express.Request & { authUser: UserRecord }).authUser;
+    const {
+      fullName,
+      role,
+      description,
+      focusAreas,
+      photoUrl,
+      workingHours,
+      telegramHandle,
+      telegramUrl,
+      sortOrder,
+    } = req.body || {};
+    const cleanName = typeof fullName === 'string' ? fullName.trim().slice(0, 120) : '';
+    if (cleanName.length < 2) {
+      res.status(400).json({ error: 'Ism kamida 2 ta belgidan iborat bo‘lishi kerak.' });
+      return;
+    }
+    if (!Array.isArray(db.leadership)) db.leadership = [];
+    const now = new Date().toISOString();
+    const cleanAreas = Array.isArray(focusAreas)
+      ? focusAreas
+          .map((item) => String(item || '').trim().slice(0, 120))
+          .filter(Boolean)
+          .slice(0, 8)
+      : [];
+    const member: LeadershipMemberRecord = {
+      id: `lead-${crypto.randomUUID().slice(0, 8)}`,
+      fullName: cleanName,
+      role: typeof role === 'string' ? role.trim().slice(0, 140) : '',
+      description: typeof description === 'string' ? description.trim().slice(0, 800) : '',
+      focusAreas: cleanAreas,
+      photoUrl: sanitizeSafeUrl(photoUrl, ''),
+      workingHours: typeof workingHours === 'string' ? workingHours.trim().slice(0, 60) : '',
+      telegramHandle: typeof telegramHandle === 'string' ? telegramHandle.trim().slice(0, 80) : '',
+      telegramUrl: sanitizeSafeUrl(telegramUrl, ''),
+      sortOrder:
+        typeof sortOrder === 'number' && Number.isFinite(sortOrder)
+          ? Math.max(1, Math.min(999, Math.round(sortOrder)))
+          : db.leadership.length + 1,
+      createdAt: now,
+      updatedAt: now,
+    };
+    db.leadership.push(member);
+    logActivity(authUser.fullName, 'Rahbariyat a’zosini qo‘shdi', member.fullName);
+    await persistDatabase();
+    res.status(201).json({ member });
+  });
+
+  app.put('/api/admin/leadership/:id', requireRole('admin'), async (req, res) => {
+    const authUser = (req as express.Request & { authUser: UserRecord }).authUser;
+    if (!Array.isArray(db.leadership)) db.leadership = [];
+    const member = db.leadership.find((m) => m.id === req.params.id);
+    if (!member) {
+      res.status(404).json({ error: 'Rahbariyat a’zosi topilmadi.' });
+      return;
+    }
+    const {
+      fullName,
+      role,
+      description,
+      focusAreas,
+      photoUrl,
+      workingHours,
+      telegramHandle,
+      telegramUrl,
+      sortOrder,
+    } = req.body || {};
+    if (typeof fullName === 'string') {
+      const trimmed = fullName.trim().slice(0, 120);
+      if (trimmed.length < 2) {
+        res.status(400).json({ error: 'Ism kamida 2 ta belgidan iborat bo‘lishi kerak.' });
+        return;
+      }
+      member.fullName = trimmed;
+    }
+    if (typeof role === 'string') member.role = role.trim().slice(0, 140);
+    if (typeof description === 'string') member.description = description.trim().slice(0, 800);
+    if (Array.isArray(focusAreas)) {
+      member.focusAreas = focusAreas
+        .map((item) => String(item || '').trim().slice(0, 120))
+        .filter(Boolean)
+        .slice(0, 8);
+    }
+    if (typeof photoUrl === 'string') member.photoUrl = sanitizeSafeUrl(photoUrl, '');
+    if (typeof workingHours === 'string') member.workingHours = workingHours.trim().slice(0, 60);
+    if (typeof telegramHandle === 'string') member.telegramHandle = telegramHandle.trim().slice(0, 80);
+    if (typeof telegramUrl === 'string') member.telegramUrl = sanitizeSafeUrl(telegramUrl, '');
+    if (typeof sortOrder === 'number' && Number.isFinite(sortOrder)) {
+      member.sortOrder = Math.max(1, Math.min(999, Math.round(sortOrder)));
+    }
+    member.updatedAt = new Date().toISOString();
+    logActivity(authUser.fullName, 'Rahbariyat a’zosini tahrirladi', member.fullName);
+    await persistDatabase();
+    res.json({ member });
+  });
+
+  app.delete('/api/admin/leadership/:id', requireRole('admin'), async (req, res) => {
+    const authUser = (req as express.Request & { authUser: UserRecord }).authUser;
+    if (!Array.isArray(db.leadership)) db.leadership = [];
+    const idx = db.leadership.findIndex((m) => m.id === req.params.id);
+    if (idx === -1) {
+      res.status(404).json({ error: 'Rahbariyat a’zosi topilmadi.' });
+      return;
+    }
+    const [removed] = db.leadership.splice(idx, 1);
+    logActivity(authUser.fullName, 'Rahbariyat a’zosini o‘chirdi', removed.fullName);
     await persistDatabase();
     res.json({ ok: true });
   });

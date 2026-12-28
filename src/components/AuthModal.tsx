@@ -5,20 +5,24 @@ import {
   Eye,
   EyeOff,
   KeyRound,
+  Loader2,
   Lock,
   LogIn,
   Mail,
   Phone,
   ShieldCheck,
+  User,
   UserPlus,
+  Users,
   X,
 } from 'lucide-react';
 import { apiRequest, setSessionToken } from '../services/api';
-import type { AuthUser, Course } from '../types/campus';
+import type { AuthUser, Course, PublicGroup } from '../types/campus';
 
 interface AuthModalProps {
   open: boolean;
   courses: Course[];
+  groups?: PublicGroup[];
   onClose: () => void;
   onAuthenticated: (user: AuthUser) => void;
   onOpenPortal?: (portal: 'admin' | 'teacher' | 'student') => void;
@@ -29,6 +33,7 @@ type AuthMode = 'login' | 'register' | 'setup' | 'forgot' | 'reset';
 export const AuthModal: React.FC<AuthModalProps> = ({
   open,
   courses,
+  groups = [],
   onClose,
   onAuthenticated,
   onOpenPortal,
@@ -42,12 +47,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [code, setCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
 
-  // Student Registration state
+  // Student Registration state (no visible Email field)
   const [regFullName, setRegFullName] = useState('');
-  const [regEmail, setRegEmail] = useState('');
   const [regPhone, setRegPhone] = useState('+998 ');
   const [regCourseId, setRegCourseId] = useState('');
+  const [regGroupId, setRegGroupId] = useState('');
   const [regPassword, setRegPassword] = useState('');
+  const [regConfirmPassword, setRegConfirmPassword] = useState('');
+  const [regCreatedUser, setRegCreatedUser] = useState<AuthUser | null>(null);
 
   // First-time Admin & Demo Setup state
   const [setupEmail, setSetupEmail] = useState('admin@campus.uz');
@@ -76,6 +83,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       setCode('');
       setNewPassword('');
       setRegPassword('');
+      setRegConfirmPassword('');
+      setRegCreatedUser(null);
       setSetupPassword('');
       setShowLoginPwd(false);
       setShowRegPwd(false);
@@ -98,6 +107,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       setRegCourseId(courses[0].id);
     }
   }, [open, courses, regCourseId]);
+
+  const regCourseGroups = groups.filter((g) => g.courseId === regCourseId);
+  useEffect(() => {
+    if (regCourseGroups.length > 0 && !regCourseGroups.some((g) => g.id === regGroupId)) {
+      setRegGroupId(regCourseGroups[0].id);
+    } else if (regCourseGroups.length === 0 && regGroupId) {
+      setRegGroupId('');
+    }
+  }, [regCourseId, regCourseGroups, regGroupId]);
 
   useEffect(() => {
     return () => {
@@ -141,8 +159,20 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (regFullName.trim().length < 3) {
+      setError('Iltimos, ism va familiyangizni to‘liq kiriting.');
+      return;
+    }
     if (regPhone.replace(/\D/g, '').length < 9) {
-      setError("Iltimos, to‘g‘ri telefon raqamini kiriting (kamida 9 ta raqam).");
+      setError('Iltimos, to‘g‘ri telefon raqamini kiriting (kamida 9 ta raqam).');
+      return;
+    }
+    if (regPassword.length < 6) {
+      setError('Parol kamida 6 ta belgidan iborat bo‘lishi kerak.');
+      return;
+    }
+    if (regPassword !== regConfirmPassword) {
+      setError('Parol va parolni tasdiqlash bir xil bo‘lishi kerak.');
       return;
     }
     setError(null);
@@ -151,16 +181,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       const data = await apiRequest<{ user: AuthUser; token?: string }>('/api/auth/register', {
         method: 'POST',
         body: JSON.stringify({
-          fullName: regFullName,
-          email: regEmail,
-          phone: regPhone,
+          fullName: regFullName.trim(),
+          phone: regPhone.trim(),
           courseId: regCourseId || courses[0]?.id || '',
+          groupId: regGroupId || undefined,
           password: regPassword,
         }),
       });
       if (data.token) setSessionToken(data.token);
-      onAuthenticated(data.user);
-      onClose();
+      setRegCreatedUser(data.user);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Ro'yxatdan o'tishda xatolik.");
     } finally {
@@ -426,105 +455,191 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         )}
 
         {mode === 'register' && (
-          <form onSubmit={handleRegister} className="mt-5 space-y-3.5">
-            <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-                To‘liq ism-familiya
-              </label>
-              <input
-                type="text"
-                required
-                minLength={3}
-                value={regFullName}
-                onChange={(e) => setRegFullName(e.target.value)}
-                placeholder="Masalan: Jasurbek Alimov"
-                className="mt-1 w-full rounded-lg border border-slate-300 dark:border-[#1677FF]/35 bg-white dark:bg-[#050B18] px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-[#00E5FF] focus:outline-none"
-              />
-            </div>
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
-                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Email
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={regEmail}
-                  onChange={(e) => setRegEmail(e.target.value)}
-                  placeholder="talaba@campus.uz"
-                  className="mt-1 w-full rounded-lg border border-slate-300 dark:border-[#1677FF]/35 bg-white dark:bg-[#050B18] px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-[#00E5FF] focus:outline-none"
-                />
+          regCreatedUser ? (
+            <div className="mt-5 rounded-2xl border border-[#00E5FF]/40 bg-[#050B18] p-5 text-center space-y-3">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[#00E5FF]/50 bg-[#00E5FF]/15">
+                <Check className="h-6 w-6 text-[#00E5FF]" />
               </div>
+              <h3 className="font-display text-base font-bold text-white">
+                Ro‘yxatdan o‘tish muvaffaqiyatli!
+              </h3>
+              <p className="text-xs leading-relaxed text-slate-300">
+                Arizangiz muvaffaqiyatli yuborildi! CAMPUS AYTI ACADEMY jamoasi tez orada siz bilan bog‘lanadi.
+              </p>
+              <div className="rounded-xl border border-[#1677FF]/35 bg-[#071329] p-3 text-left text-xs space-y-1">
+                <p className="text-slate-400">Keyingi kirishlar uchun ichki login identifikatoringiz:</p>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono font-semibold text-[#00E5FF] break-all">
+                    {regCreatedUser.email}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleCopy('reg-login', regCreatedUser.email)}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-[#1677FF]/40 px-2 py-1 text-[11px] font-medium text-slate-200 hover:border-[#00E5FF]"
+                  >
+                    {copiedKey === 'reg-login' ? (
+                      <>
+                        <Check className="h-3 w-3 text-emerald-400" /> Nusxalandi
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3 w-3" /> Nusxalash
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  onAuthenticated(regCreatedUser);
+                  onClose();
+                }}
+                className="w-full rounded-xl bg-gradient-to-r from-[#1677FF] to-[#00B4FF] py-2.5 text-sm font-semibold text-white hover:brightness-110 transition-all"
+              >
+                Talaba kabinetiga kirish
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleRegister} className="mt-5 space-y-3.5">
               <div>
                 <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-                  Telefon raqam
+                  Ism va familiya *
                 </label>
                 <div className="relative mt-1">
-                  <Phone className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-slate-400" />
+                  <User className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+                  <input
+                    type="text"
+                    required
+                    minLength={3}
+                    value={regFullName}
+                    onChange={(e) => setRegFullName(e.target.value)}
+                    placeholder="Masalan: Jasurbek Alimov"
+                    className="w-full rounded-lg border border-slate-300 dark:border-[#1677FF]/35 bg-white dark:bg-[#050B18] py-2 pl-9 pr-3 text-sm text-slate-900 dark:text-white focus:border-[#00E5FF] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                  Telefon raqami *
+                </label>
+                <div className="relative mt-1">
+                  <Phone className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
                   <input
                     type="tel"
                     required
                     value={regPhone}
                     onChange={(e) => setRegPhone(e.target.value)}
                     placeholder="+998 90 123 45 67"
-                    className="w-full rounded-lg border border-slate-300 dark:border-[#1677FF]/35 bg-white dark:bg-[#050B18] py-2 pl-8 pr-2.5 text-sm text-slate-900 dark:text-white focus:border-[#00E5FF] focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 dark:border-[#1677FF]/35 bg-white dark:bg-[#050B18] py-2 pl-9 pr-3 text-sm text-slate-900 dark:text-white focus:border-[#00E5FF] focus:outline-none"
                   />
                 </div>
               </div>
-            </div>
 
-            <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Yo‘nalish (kurs)
-              </label>
-              <select
-                value={regCourseId}
-                onChange={(e) => setRegCourseId(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-slate-300 dark:border-[#1677FF]/35 bg-white dark:bg-[#050B18] px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-[#00E5FF] focus:outline-none"
-              >
-                {courses.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.title} ({c.duration})
-                  </option>
-                ))}
-              </select>
-            </div>
+              <div className={`grid gap-3 ${regCourseGroups.length > 0 ? 'sm:grid-cols-2' : 'grid-cols-1'}`}>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Kurs tanlash *
+                  </label>
+                  <select
+                    value={regCourseId}
+                    onChange={(e) => setRegCourseId(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-slate-300 dark:border-[#1677FF]/35 bg-white dark:bg-[#050B18] px-3 py-2 text-sm text-slate-900 dark:text-white focus:border-[#00E5FF] focus:outline-none"
+                  >
+                    {courses.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.title} ({c.duration})
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-            <div>
-              <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
-                Parol
-              </label>
-              <div className="relative mt-1">
-                <input
-                  type={showRegPwd ? 'text' : 'password'}
-                  required
-                  minLength={6}
-                  value={regPassword}
-                  onChange={(e) => setRegPassword(e.target.value)}
-                  placeholder="Kamida 6 ta belgi"
-                  className="w-full rounded-lg border border-slate-300 dark:border-[#1677FF]/35 bg-white dark:bg-[#050B18] py-2 pl-3 pr-10 text-sm text-slate-900 dark:text-white focus:border-[#00E5FF] focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowRegPwd((v) => !v)}
-                  aria-label={showRegPwd ? 'Parolni yashirish' : "Parolni ko'rsatish"}
-                  className="absolute right-2.5 top-2 rounded p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-[#00E5FF]"
-                >
-                  {showRegPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
+                {regCourseGroups.length > 0 && (
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                      Guruh
+                    </label>
+                    <div className="relative mt-1">
+                      <Users className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-400" />
+                      <select
+                        value={regGroupId}
+                        onChange={(e) => setRegGroupId(e.target.value)}
+                        className="w-full rounded-lg border border-slate-300 dark:border-[#1677FF]/35 bg-white dark:bg-[#050B18] py-2 pl-8 pr-2.5 text-sm text-slate-900 dark:text-white focus:border-[#00E5FF] focus:outline-none"
+                      >
+                        {regCourseGroups.map((g) => (
+                          <option key={g.id} value={g.id}>
+                            {g.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+                )}
               </div>
-            </div>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#1677FF] py-2.5 text-sm font-semibold text-white hover:bg-[#00E5FF] hover:text-[#050B18] disabled:opacity-50 transition-colors"
-            >
-              <UserPlus className="h-4 w-4" />
-              {loading ? 'Yaratilmoqda...' : 'Ro‘yxatdan o‘tish va kirish'}
-            </button>
-          </form>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Parol *
+                  </label>
+                  <div className="relative mt-1">
+                    <input
+                      type={showRegPwd ? 'text' : 'password'}
+                      required
+                      minLength={6}
+                      value={regPassword}
+                      onChange={(e) => setRegPassword(e.target.value)}
+                      placeholder="Kamida 6 ta belgi"
+                      className="w-full rounded-lg border border-slate-300 dark:border-[#1677FF]/35 bg-white dark:bg-[#050B18] py-2 pl-3 pr-9 text-sm text-slate-900 dark:text-white focus:border-[#00E5FF] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowRegPwd((v) => !v)}
+                      aria-label={showRegPwd ? 'Parolni yashirish' : "Parolni ko'rsatish"}
+                      className="absolute right-2 top-2 rounded p-0.5 text-slate-400 hover:text-slate-600 dark:hover:text-[#00E5FF]"
+                    >
+                      {showRegPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    Parolni tasdiqlash *
+                  </label>
+                  <div className="relative mt-1">
+                    <input
+                      type={showRegPwd ? 'text' : 'password'}
+                      required
+                      minLength={6}
+                      value={regConfirmPassword}
+                      onChange={(e) => setRegConfirmPassword(e.target.value)}
+                      placeholder="Parolni qayta kiriting"
+                      className="w-full rounded-lg border border-slate-300 dark:border-[#1677FF]/35 bg-white dark:bg-[#050B18] py-2 px-3 text-sm text-slate-900 dark:text-white focus:border-[#00E5FF] focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="flex w-full items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-[#1677FF] via-[#00A8FF] to-[#7C3AED] py-2.5 text-sm font-semibold text-white hover:brightness-110 disabled:opacity-50 transition-all"
+              >
+                {loading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Yaratilmoqda...
+                  </>
+                ) : (
+                  <>
+                    <UserPlus className="h-4 w-4" />
+                    Ro‘yxatdan o‘tish va kirish
+                  </>
+                )}
+              </button>
+            </form>
+          )
         )}
 
         {mode === 'setup' && (

@@ -40,11 +40,14 @@ import {
   Users,
   X,
 } from 'lucide-react';
+import { MotionConfig } from 'motion/react';
 import { CampusVideoSection } from './components/CampusVideoSection';
 import { CertificateVerifier } from './components/CertificateCard';
 import { ContactFormCard } from './components/ContactFormCard';
 import { CyberCourseArtwork, PosterTileIllustration, UkFlagBadge } from './components/CyberCourseArtwork';
+import { LeadershipSection } from './components/LeadershipSection';
 import { OfflineIndicator, PWAInstallButton } from './components/PWAInstallButton';
+import { RevealSection } from './components/RevealSection';
 import { SplashScreen } from './components/SplashScreen';
 import { useTheme } from './hooks/useTheme';
 import { apiRequest, setSessionToken } from './services/api';
@@ -89,6 +92,7 @@ const NewsDetailModal = lazy(() =>
 import type {
   AuthUser,
   Course,
+  LeadershipMember,
   NewsArticle,
   PublicBootstrapData,
   PublicTeacher,
@@ -174,7 +178,7 @@ const DEFAULT_TEACHERS: PublicTeacher[] = [
     specialization: "Sun'iy intellekt va Software Development",
     bio: '4 yillik tajribaga ega ML muhandis. Python, JavaScript (JS), SQL, Django arxitekturasi va kompyuter ko‘rish tizimlari bo‘yicha mentor.',
     experienceYears: 4,
-    avatarUrl: '',
+    avatarUrl: '/assets/aistudio/______________2026-12-27_231756_06594223.png',
     technologies: ['Python', 'JavaScript (JS)', 'SQL', 'Django', 'Computer Vision'],
   },
   {
@@ -183,8 +187,28 @@ const DEFAULT_TEACHERS: PublicTeacher[] = [
     specialization: 'Frontend dasturchi va UX/UI dizayner',
     bio: '3 yillik tajribaga ega mutaxassis. Frontend dasturlash, grafik dizayn va robototexnika yo‘nalishlari bo‘yicha mentor.',
     experienceYears: 3,
-    avatarUrl: '',
+    avatarUrl: '/assets/aistudio/photo_2026-12-28_09-28-55_e0c5bbd2.jpg',
     technologies: ['Frontend', 'UX/UI Design', 'Graphic Design', 'Robotics'],
+  },
+];
+
+const DEFAULT_LEADERSHIP: LeadershipMember[] = [
+  {
+    id: 'lead-nursaid',
+    fullName: 'Nasirdinov Nursaid',
+    role: 'CAMPUS AYTI ACADEMY asoschisi',
+    description:
+      'Campus IT Akademiyasi asoschisi. 60 ga yaqin o‘quvchining ta’lim olishi va sun’iy intellekt vositalari bilan ishlash yo‘nalishining rivojlanishiga rahbarlik qiladi.',
+    focusAreas: [
+      'Innovatsion ta’limga e’tibor',
+      'AI vositalari bilan ishlash',
+      'Yoshlarni IT sohasiga yo‘naltirish',
+    ],
+    photoUrl: '/assets/aistudio/______________2026-12-27_212156_9867ff9b.png',
+    workingHours: '',
+    telegramHandle: '@Nursaid_inno',
+    telegramUrl: 'https://t.me/Nursaid_inno',
+    sortOrder: 1,
   },
 ];
 
@@ -632,6 +656,7 @@ export default function App() {
     'IT Center Oltinko‘l, Oltinko‘l tumani, Andijon viloyati, O‘zbekiston.';
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-[#050B18] dark:text-white transition-colors pwa-safe-bottom">
       <SplashScreen />
       {settings?.systemBanner && settings.systemBanner.trim().length > 0 && (
@@ -686,6 +711,7 @@ export default function App() {
               [
                 { id: 'akademiya-haqida', label: 'Akademiya haqida' },
                 { id: 'kurslar', label: 'Kurslar' },
+                { id: 'rahbariyat', label: 'Rahbariyat' },
                 { id: 'oqituvchilar', label: 'O‘qituvchilar' },
                 { id: 'yangiliklar', label: 'Yangiliklar' },
                 { id: 'galereya', label: 'Galereya' },
@@ -772,6 +798,7 @@ export default function App() {
                 { id: 'top', label: 'Bosh sahifa' },
                 { id: 'akademiya-haqida', label: 'Akademiya haqida' },
                 { id: 'kurslar', label: 'Kurslar' },
+                { id: 'rahbariyat', label: 'Rahbariyat' },
                 { id: 'oqituvchilar', label: 'O‘qituvchilar' },
                 { id: 'yangiliklar', label: 'Yangiliklar' },
                 { id: 'galereya', label: 'Galereya' },
@@ -1042,7 +1069,7 @@ export default function App() {
                       <div>
                         <dt className="font-semibold text-slate-900 dark:text-white">Ish vaqti</dt>
                         <dd className="text-slate-600 dark:text-slate-300">
-                          {settings?.workingHours || 'Dushanba – Shanba · 09:00 – 21:00'}
+                          {settings?.workingHours || 'Dushanba – Shanba · 08:00 – 19:00'}
                         </dd>
                       </div>
                     </div>
@@ -1478,11 +1505,11 @@ export default function App() {
             <div className="mx-auto max-w-7xl px-4 sm:px-6 pt-8 pb-16">
               {/* Centered Cyber Line Header */}
               <div className="flex items-center justify-center gap-4">
-                <span className="hidden sm:block h-px w-16 md:w-28 bg-gradient-to-r from-transparent via-[#00E5FF] to-[#00E5FF]" />
+                <span className="hidden sm:block h-px w-16 md:w-28 bg-gradient-to-r from-transparent via-[#7C3AED]/80 to-[#00E5FF]" />
                 <h2 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-white text-center">
                   Bizning ta'lim yo'nalishlarimiz
                 </h2>
-                <span className="hidden sm:block h-px w-16 md:w-28 bg-gradient-to-l from-transparent via-[#00E5FF] to-[#00E5FF]" />
+                <span className="hidden sm:block h-px w-16 md:w-28 bg-gradient-to-l from-transparent via-[#7C3AED]/80 to-[#00E5FF]" />
               </div>
 
               {/* Search, Category & Level Filter Bar */}
@@ -1737,7 +1764,7 @@ export default function App() {
             id="akademiya-haqida"
             className="border-b border-slate-200 dark:border-[#1677FF]/20 bg-slate-100/60 dark:bg-[#071329]"
           >
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 py-16">
+            <RevealSection className="mx-auto max-w-7xl px-4 sm:px-6 py-16">
               <div className="grid gap-10 lg:grid-cols-12 items-center">
                 <div className="lg:col-span-7">
                   <p className="text-sm font-semibold text-[#1677FF] dark:text-[#00E5FF]">
@@ -1787,14 +1814,14 @@ export default function App() {
                   ))}
                 </div>
               </div>
-            </div>
+            </RevealSection>
           </section>
 
           {/* Qabul ochiq banner */}
           <section className="mx-auto max-w-7xl px-4 sm:px-6 pt-12 pb-4">
 
             {/* Prominent Call-to-Action Banner */}
-            <div className="rounded-2xl border border-[#1677FF]/40 dark:border-[#00E5FF]/45 bg-gradient-to-r from-[#071329] via-[#0B224B] to-[#071329] p-8 sm:p-10 text-white cyber-glow-border">
+            <div className="rounded-2xl border border-[#1677FF]/40 dark:border-[#00E5FF]/45 bg-gradient-to-r from-[#071329] via-[#0B224B] to-[#1A1340] p-8 sm:p-10 text-white cyber-glow-border">
               <div className="flex flex-wrap items-center justify-between gap-6">
                 <div>
                   <p className="text-xs font-semibold text-[#00E5FF]">
@@ -1834,7 +1861,7 @@ export default function App() {
             id="nega-campus"
             className="border-t border-slate-200 dark:border-[#1677FF]/20 bg-white dark:bg-[#050B18]"
           >
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 py-16">
+            <RevealSection className="mx-auto max-w-7xl px-4 sm:px-6 py-16">
               <div className="max-w-2xl">
                 <p className="text-sm font-semibold text-[#1677FF] dark:text-[#00E5FF]">
                   Nega CAMPUS AYTI ACADEMY?
@@ -1883,15 +1910,24 @@ export default function App() {
                   </div>
                 ))}
               </div>
-            </div>
+            </RevealSection>
           </section>
+
+          {/* Rahbariyatimiz Section */}
+          <LeadershipSection
+            members={
+              bootstrap?.leadership && bootstrap.leadership.length > 0
+                ? bootstrap.leadership
+                : DEFAULT_LEADERSHIP
+            }
+          />
 
           {/* Teachers Section */}
           <section
             id="oqituvchilar"
             className="border-y border-slate-200 dark:border-[#1677FF]/20 bg-slate-100/60 dark:bg-[#071329]"
           >
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 py-16">
+            <RevealSection className="mx-auto max-w-7xl px-4 sm:px-6 py-16">
               <div>
                 <p className="text-sm font-semibold text-[#1677FF] dark:text-[#00E5FF]">
                   Mentorlar jamoasi
@@ -1908,7 +1944,7 @@ export default function App() {
                 ).map((t) => (
                   <article
                     key={t.id}
-                    className="group relative flex flex-col justify-between rounded-2xl border border-slate-200/80 dark:border-[#1677FF]/35 bg-white/90 dark:bg-[#050B18]/80 p-6 backdrop-blur-xl transition-all duration-300 hover:-translate-y-1.5 hover:border-[#00E5FF]/70 hover:shadow-[0_0_32px_-8px_rgba(0,229,255,0.38)]"
+                    className="group relative flex flex-col justify-between rounded-2xl border border-slate-200/80 dark:border-[#1677FF]/35 bg-white/90 dark:bg-[#050B18]/80 p-6 backdrop-blur-xl transition-all duration-300 hover:-translate-y-1.5 hover:border-[#00E5FF]/70 hover:shadow-[0_0_32px_-8px_rgba(0,229,255,0.38),0_0_24px_-12px_rgba(124,58,237,0.35)]"
                   >
                     <div>
                       <div className="flex items-start gap-3.5">
@@ -1920,7 +1956,7 @@ export default function App() {
                               loading="lazy"
                               decoding="async"
                               onError={() => markImageFailed(`tch-${t.id}`)}
-                              className="h-full w-full rounded-xl object-cover"
+                              className="h-full w-full rounded-xl object-cover object-top"
                             />
                           ) : (
                             <GraduationCap className="h-6 w-6" />
@@ -1965,7 +2001,7 @@ export default function App() {
                   </article>
                 ))}
               </div>
-            </div>
+            </RevealSection>
           </section>
 
           {/* News & Announcements Section */}
@@ -2090,7 +2126,7 @@ export default function App() {
             id="galereya"
             className="border-t border-slate-200 dark:border-[#1677FF]/20 bg-slate-100/60 dark:bg-[#071329]"
           >
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 py-16">
+            <RevealSection className="mx-auto max-w-7xl px-4 sm:px-6 py-16">
               <div>
                 <p className="text-sm font-semibold text-[#1677FF] dark:text-[#00E5FF]">
                   Akademiya muhiti
@@ -2143,7 +2179,7 @@ export default function App() {
                   </button>
                 ))}
               </div>
-            </div>
+            </RevealSection>
           </section>
 
           {/* Talabalar Loyihalari Ko'rgazmasi */}
@@ -2380,7 +2416,7 @@ export default function App() {
                       <div>
                         <dt className="font-semibold text-slate-900 dark:text-white">Ish vaqti</dt>
                         <dd className="mt-0.5 text-slate-600 dark:text-slate-300">
-                          {settings?.workingHours || 'Dushanba – Shanba · 09:00 – 21:00'}
+                          {settings?.workingHours || 'Dushanba – Shanba · 08:00 – 19:00'}
                         </dd>
                       </div>
                     </div>
@@ -2522,6 +2558,9 @@ export default function App() {
               <button type="button" onClick={() => scrollToSection('kurslar')} className="hover:underline">
                 Kurslar
               </button>
+              <button type="button" onClick={() => scrollToSection('rahbariyat')} className="hover:underline">
+                Rahbariyat
+              </button>
               <button type="button" onClick={() => scrollToSection('oqituvchilar')} className="hover:underline">
                 O‘qituvchilar
               </button>
@@ -2652,6 +2691,7 @@ export default function App() {
           <AuthModal
             open={authModalOpen}
             courses={bootstrap?.courses || []}
+            groups={bootstrap?.groups || []}
             onClose={() => setAuthModalOpen(false)}
             onAuthenticated={(loggedInUser) => {
               setUser(loggedInUser);
@@ -2665,6 +2705,7 @@ export default function App() {
           <AdmissionModal
             open={admissionOpen}
             courses={bootstrap?.courses || []}
+            groups={bootstrap?.groups || []}
             initialCourseId={admissionCourseId}
             onClose={() => setAdmissionOpen(false)}
           />
@@ -2698,5 +2739,6 @@ export default function App() {
 
       <OfflineIndicator />
     </div>
+    </MotionConfig>
   );
 }

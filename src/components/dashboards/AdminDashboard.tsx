@@ -52,6 +52,7 @@ import type {
   Course,
   GradeRecord,
   Group,
+  LeadershipMember,
   MediaAsset,
   NewsArticle,
   NotificationItem,
@@ -70,6 +71,7 @@ import {
   StudentDetailModal,
   TeacherDetailModal,
 } from './AdminDetailModals';
+import { AdminLeadershipTab } from './AdminLeadershipTab';
 import { DashboardShell, type SidebarNavItem } from './DashboardShell';
 import { DashboardErrorView, DashboardLoadingView } from './DashboardStatusViews';
 
@@ -91,6 +93,7 @@ interface AdminDashboardData {
   contactMessages: ContactMessage[];
   notifications: NotificationItem[];
   media: MediaAsset[];
+  leadership?: LeadershipMember[];
   settings: AcademySettings;
   analytics: {
     totalStudents: number;
@@ -134,6 +137,7 @@ type AdminTab =
   | 'news'
   | 'notifications'
   | 'media'
+  | 'leadership'
   | 'settings';
 
 const CORE_COURSE_CATEGORIES = [
@@ -391,14 +395,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     { role: string; email: string; password: string }[]
   >([]);
 
-  const loadData = async () => {
-    setLoading(true);
-    setError(null);
-    setErrorStatus(null);
+  const loadData = async (silent = false) => {
+    if (!silent) {
+      setLoading(true);
+      setError(null);
+      setErrorStatus(null);
+    }
     try {
       const res = await apiRequest<AdminDashboardData>('/api/admin/dashboard');
       setData(res);
-      setSettingsForm(res.settings);
+      if (!silent) {
+        setSettingsForm(res.settings);
+      }
       setStuCourseId((prev) =>
         prev && res.courses.some((c) => c.id === prev) ? prev : res.courses[0]?.id || '',
       );
@@ -457,16 +465,26 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         setEditingNewsId(null);
       }
     } catch (err) {
-      setErrorStatus(err instanceof ApiError ? err.status : null);
-      setError(err instanceof Error ? err.message : 'Admin panelni yuklashda xatolik.');
+      if (!silent) {
+        setErrorStatus(err instanceof ApiError ? err.status : null);
+        setError(err instanceof Error ? err.message : 'Admin panelni yuklashda xatolik.');
+      }
     } finally {
-      setLoading(false);
+      if (!silent) {
+        setLoading(false);
+      }
     }
   };
 
   useEffect(() => {
     loadData();
+    const pollTimer = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        loadData(true);
+      }
+    }, 10_000);
     return () => {
+      clearInterval(pollTimer);
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
     };
@@ -1211,7 +1229,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
         method: 'PATCH',
         body: JSON.stringify({ status }),
       });
-      notify(`Aloqa xabari holati "${status}" ga yangilandi.`);
+      notify(`Murojaat holati "${status}" ga yangilandi.`);
       await loadData();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Holatni yangilashda xatolik');
@@ -1625,7 +1643,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
     },
     {
       id: 'messages',
-      label: 'Aloqa xabarlari',
+      label: 'Murojaatlar',
       icon: <Mail className="h-4 w-4" />,
       badge: data.analytics.unreadContactMessages || 0,
     },
@@ -1644,6 +1662,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       badge: unreadNotifsCount,
     },
     { id: 'media', label: 'Media kutubxona', icon: <FileImage className="h-4 w-4" /> },
+    { id: 'leadership', label: 'Rahbariyat', icon: <ShieldCheck className="h-4 w-4" /> },
     { id: 'settings', label: 'Sayt, Aloqa va Xarita', icon: <MapPin className="h-4 w-4" /> },
   ];
 
@@ -1672,7 +1691,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       m.phone.toLowerCase().includes(q) ||
       m.subject.toLowerCase().includes(q) ||
       m.message.toLowerCase().includes(q);
-    const matchStatus = msgStatusFilter === 'all' || m.status === msgStatusFilter;
+    const matchStatus =
+      msgStatusFilter === 'all' ||
+      m.status === msgStatusFilter ||
+      (msgStatusFilter === "Ko'rib chiqilmoqda" && m.status === "Ko'rib chiqilgan") ||
+      (msgStatusFilter === 'Javob berildi' && m.status === 'Javob berilgan');
     return matchQ && matchStatus;
   });
   const pagedMessages = filteredMessages.slice((msgPage - 1) * PAGE_SIZE, msgPage * PAGE_SIZE);
@@ -2233,7 +2256,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 const cleanTel = app.phone.replace(/\s+/g, '');
                 const courseGroups = data.groups.filter((g) => g.courseId === app.courseId);
                 const selectedGrp =
-                  appGroupDrafts[app.id] || courseGroups[0]?.id || data.groups[0]?.id || '';
+                  appGroupDrafts[app.id] ||
+                  app.groupId ||
+                  courseGroups[0]?.id ||
+                  data.groups[0]?.id ||
+                  '';
                 const noteVal =
                   appNoteDrafts[app.id] !== undefined
                     ? appNoteDrafts[app.id]
@@ -2406,9 +2433,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {tab === 'messages' && (
         <div className="rounded-2xl border border-slate-200 dark:border-[#1677FF]/30 bg-white dark:bg-[#071329] p-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">
-              Aloqa formasi xabarlari ({filteredMessages.length})
-            </h2>
+            <div>
+              <h2 className="text-base font-bold text-slate-900 dark:text-white">
+                Murojaatlar ({filteredMessages.length})
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Saytdagi «Bizga xabar qoldiring» formasi orqali kelgan murojaatlar (avtomatik yangilanadi)
+              </p>
+            </div>
             <div className="flex flex-wrap items-center gap-2">
               <input
                 type="search"
@@ -2417,7 +2449,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                   setMsgSearch(e.target.value);
                   setMsgPage(1);
                 }}
-                placeholder="Ism, mavzu yoki matn..."
+                placeholder="Ism, telefon, mavzu yoki matn..."
                 className="rounded-lg border border-slate-300 dark:border-[#1677FF]/40 bg-white dark:bg-[#050B18] px-3 py-1.5 text-xs"
               />
               <select
@@ -2430,26 +2462,34 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               >
                 <option value="all">Barcha holatlar</option>
                 <option value="Yangi">Yangi</option>
-                <option value="Ko'rib chiqilgan">Ko‘rib chiqilgan</option>
-                <option value="Javob berilgan">Javob berilgan</option>
+                <option value="Ko'rib chiqilmoqda">Ko‘rib chiqilmoqda</option>
+                <option value="Javob berildi">Javob berildi</option>
               </select>
             </div>
           </div>
 
           {filteredMessages.length === 0 ? (
             <p className="py-6 text-center text-sm text-slate-500">
-              Aloqa xabarlari topilmadi.
+              Murojaatlar topilmadi.
             </p>
           ) : (
             <div className="space-y-3">
               {pagedMessages.map((msg) => {
-                const cleanTel = msg.phone.replace(/\s+/g, '');
+                const cleanTel = msg.phone.replace(/[^\d+]/g, '');
+                const isInReview =
+                  msg.status === "Ko'rib chiqilmoqda" || msg.status === "Ko'rib chiqilgan";
+                const isAnswered =
+                  msg.status === 'Javob berildi' || msg.status === 'Javob berilgan';
                 const isConfirming =
                   confirmDelete?.kind === 'contactMessage' && confirmDelete.id === msg.id;
                 return (
                   <div
                     key={msg.id}
-                    className="flex flex-wrap items-start justify-between gap-4 rounded-xl border border-slate-200 dark:border-[#1677FF]/25 bg-slate-50 dark:bg-[#050B18] p-4"
+                    className={`flex flex-wrap items-start justify-between gap-4 rounded-xl border p-4 transition-colors ${
+                      msg.status === 'Yangi'
+                        ? 'border-amber-400/50 bg-amber-50/40 dark:border-[#00E5FF]/45 dark:bg-[#050B18]'
+                        : 'border-slate-200 dark:border-[#1677FF]/25 bg-slate-50 dark:bg-[#050B18]'
+                    }`}
                   >
                     <div className="space-y-1.5 max-w-2xl min-w-0">
                       <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -2462,15 +2502,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         </span>
                         <span>·</span>
                         <span
-                          className={`font-semibold ${
-                            msg.status === 'Javob berilgan'
-                              ? 'text-emerald-600 dark:text-emerald-400'
-                              : msg.status === "Ko'rib chiqilgan"
-                                ? 'text-[#1677FF] dark:text-[#00E5FF]'
-                                : 'text-amber-600 dark:text-amber-400'
+                          className={`rounded px-2 py-0.5 text-[11px] font-semibold ${
+                            isAnswered
+                              ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                              : isInReview
+                                ? 'bg-[#1677FF]/15 text-[#1677FF] dark:text-[#00E5FF]'
+                                : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
                           }`}
                         >
-                          {msg.status}
+                          {msg.status === "Ko'rib chiqilmoqda"
+                            ? 'Ko‘rib chiqilmoqda'
+                            : isAnswered
+                              ? 'Javob berildi'
+                              : msg.status}
                         </span>
                       </div>
 
@@ -2478,7 +2522,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                       <div className="flex flex-wrap items-center gap-3 text-xs">
                         <a
                           href={`tel:${cleanTel}`}
-                          className="inline-flex items-center gap-1 font-mono font-semibold text-[#1677FF] dark:text-[#00E5FF] hover:underline"
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-[#1677FF]/10 px-2.5 py-1 font-mono font-semibold text-[#1677FF] dark:text-[#00E5FF] hover:bg-[#1677FF]/20 transition-colors"
                         >
                           <Phone className="h-3.5 w-3.5" />
                           {msg.phone}
@@ -2499,27 +2543,49 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                         <Eye className="h-3.5 w-3.5" />
                         O‘qish
                       </button>
-                      {msg.status !== "Ko'rib chiqilgan" && (
+                      <select
+                        aria-label="Murojaat holati"
+                        value={
+                          msg.status === "Ko'rib chiqilgan"
+                            ? "Ko'rib chiqilmoqda"
+                            : isAnswered
+                              ? 'Javob berildi'
+                              : msg.status
+                        }
+                        disabled={busy}
+                        onChange={(e) =>
+                          handleUpdateContactMessageStatus(
+                            msg.id,
+                            e.target.value as ContactMessage['status'],
+                          )
+                        }
+                        className="rounded-lg border border-slate-300 dark:border-[#1677FF]/40 bg-white dark:bg-[#071329] px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 disabled:opacity-50"
+                      >
+                        <option value="Yangi">Yangi</option>
+                        <option value="Ko'rib chiqilmoqda">Ko‘rib chiqilmoqda</option>
+                        <option value="Javob berildi">Javob berildi</option>
+                      </select>
+                      {msg.status === 'Yangi' && (
                         <button
                           type="button"
                           disabled={busy}
                           onClick={() =>
-                            handleUpdateContactMessageStatus(msg.id, "Ko'rib chiqilgan")
+                            handleUpdateContactMessageStatus(msg.id, "Ko'rib chiqilmoqda")
                           }
-                          className="rounded-lg border border-[#1677FF]/45 px-3 py-1.5 text-xs font-semibold text-[#1677FF] dark:text-[#00E5FF] disabled:opacity-50"
+                          className="rounded-lg border border-[#1677FF]/45 px-2.5 py-1.5 text-xs font-semibold text-[#1677FF] dark:text-[#00E5FF] hover:bg-[#1677FF]/10 disabled:opacity-50"
                         >
-                          Ko‘rib chiqilgan
+                          O‘qildi
                         </button>
                       )}
-                      {msg.status !== 'Javob berilgan' && (
+                      {!isAnswered && (
                         <button
                           type="button"
                           disabled={busy}
-                          onClick={() => handleUpdateContactMessageStatus(msg.id, 'Javob berilgan')}
+                          onClick={() => handleUpdateContactMessageStatus(msg.id, 'Javob berildi')}
                           className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
                         >
                           <Check className="h-3.5 w-3.5" />
-                          Javob berilgan
+                          Javob berildi
                         </button>
                       )}
                       {isConfirming ? (
@@ -5024,6 +5090,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             </div>
           )}
         </div>
+      )}
+
+      {tab === 'leadership' && (
+        <AdminLeadershipTab
+          members={data.leadership || []}
+          onChanged={async () => {
+            await loadData();
+            onSettingsOrCatalogChanged();
+          }}
+          notify={notify}
+          setError={setError}
+        />
       )}
 
       {tab === 'settings' && settingsForm && (
